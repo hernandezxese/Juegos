@@ -1,32 +1,33 @@
 :root {
-  /* Paleta PS1 Launcher / BIOS modernizada */
-  --bg-deep: #0b101d;
-  --bg-main: #121828;
-  --bg-panel: #192136;
-  --bg-panel-alt: #212c47;
-  --bg-hover: #283556;
+  /* Paleta clara y gris inspirada en el hardware PlayStation 1 (SCPH-1001 / SCPH-5501) */
+  --bg-deep: #d5d7dc;       /* Gris carcasa PS1 */
+  --bg-main: #e2e4e9;       /* Gris claro superficie */
+  --bg-panel: #f1f2f5;      /* Panel elevado claro */
+  --bg-panel-alt: #e6e8ed;  /* Panel secundario */
+  --bg-hover: #dcdfe6;
 
-  /* Gris metálico consola PS1 */
-  --ps-silver: #c8ccd6;
-  --ps-silver-dim: #8c93a6;
-  --ps-border: #313e5e;
-  --ps-border-light: #495a84;
+  /* Grises metálicos y bordes biselados PS1 */
+  --ps-silver: #525866;
+  --ps-silver-dim: #6e7585;
+  --ps-border: #b6bac4;
+  --ps-border-light: #ffffff;
+  --ps-border-dark: #8e94a2;
 
   /* Texto alto contraste (WCAG AA+) */
-  --text-main: #f1f4fa;
-  --text-muted: #a6b0c8;
-  --text-dim: #7984a1;
+  --text-main: #1b1f27;
+  --text-muted: #4b5262;
+  --text-dim: #6c7486;
 
-  /* Colores icónicos botones PlayStation 1 */
-  --ps-tri: #2ecc71;  /* Triángulo Verde */
-  --ps-cir: #ff5c5c;  /* Círculo Rojo */
-  --ps-cro: #4da6ff;  /* Equis Azul */
-  --ps-squ: #f082ac;  /* Cuadrado Rosa */
+  /* Colores icónicos botones PlayStation 1 (ajustados para contraste sobre claro) */
+  --ps-tri: #0f9d58;  /* Triángulo Verde */
+  --ps-cir: #d9383a;  /* Círculo Rojo */
+  --ps-cro: #1e6fd9;  /* Equis Azul */
+  --ps-squ: #c94a86;  /* Cuadrado Rosa */
 
-  --gold: #f5c542;
+  --gold: #b88200;
   --radius: 6px;
   --radius-sm: 4px;
-  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 4px 14px rgba(27, 31, 39, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --font-display: 'Montserrat', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -42,10 +43,10 @@ html, body {
   min-height: 100%;
   background-color: var(--bg-deep);
   background-image:
-    linear-gradient(rgba(77, 166, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(77, 166, 255, 0.035) 1px, transparent 1px),
-    radial-gradient(circle at 20% 0%, #1d2b4d 0%, #0b101d 60%);
-  background-size: 32px 32px, 32px 32px, 100% 100%;
+    linear-gradient(rgba(27, 31, 39, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 31, 39, 0.035) 1px, transparent 1px),
+    radial-gradient(circle at 20% 0%, #eceef2 0%, #d5d7dc 65%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
   color: var(--text-main);
   font-family: var(--font-body);
   font-size: 14px;
@@ -64,7 +65,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .g-cro { color: var(--ps-cro); }
 .g-squ { color: var(--ps-squ); }
 
-/* Efecto CRT opcional */
+/* Efecto CRT opcional (sutil sobre tema claro) */
 .crt-overlay {
   position: fixed;
   inset: 0;
@@ -74,23 +75,23 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   transition: opacity 0.25s ease;
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 0, 0, 0.16) 0px,
-    rgba(0, 0, 0, 0.16) 1px,
+    rgba(27, 31, 39, 0.06) 0px,
+    rgba(27, 31, 39, 0.06) 1px,
     transparent 1px,
     transparent 3px
   );
 }
 body.crt-on .crt-overlay { opacity: 1; }
 
-/* TOPBAR */
+/* TOPBAR ESTILO CONSOLA PS1 */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(15, 21, 36, 0.92);
+  background: rgba(235, 237, 241, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 2px solid var(--ps-border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 3px 12px rgba(27, 31, 39, 0.08);
 }
 .topbar-inner {
   max-width: 1400px;
@@ -110,14 +111,14 @@ body.crt-on .crt-overlay { opacity: 1; }
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 2px;
-  background: var(--bg-panel);
-  border: 1px solid var(--ps-border-light);
+  background: #232730;
+  border: 1px solid #3c4250;
   padding: 5px 7px;
   border-radius: var(--radius-sm);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 0 #fff;
 }
 .brand-text {
   display: flex;
@@ -134,7 +135,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: var(--ps-silver-dim);
+  color: var(--text-dim);
 }
 
 .topbar-actions {
@@ -144,7 +145,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   flex-wrap: wrap;
 }
 
-/* BOTONES ESTILO PS1 BISELADO */
+/* BOTONES ESTILO HARDWARE PS1 (GRIS BISELADO) */
 .btn-ps, .btn-icon {
   display: inline-flex;
   align-items: center;
@@ -152,9 +153,11 @@ body.crt-on .crt-overlay { opacity: 1; }
   gap: 7px;
   padding: 8px 14px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, #273352 0%, #1b243b 100%);
-  border: 1px solid var(--ps-border-light);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 6px rgba(0,0,0,0.3);
+  background: linear-gradient(180deg, #f8f9fb 0%, #dfe2e8 100%);
+  border: 1px solid var(--ps-border);
+  border-bottom-color: var(--ps-border-dark);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 4px rgba(27, 31, 39, 0.08);
+  color: var(--text-main);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -163,52 +166,68 @@ body.crt-on .crt-overlay { opacity: 1; }
   white-space: nowrap;
 }
 .btn-ps:hover, .btn-icon:hover {
-  background: linear-gradient(180deg, #324269 0%, #222e4c 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #e7e9ef 100%);
   border-color: var(--ps-cro);
   transform: translateY(-1px);
 }
-.btn-ps:active { transform: translateY(0); }
+.btn-ps:active {
+  transform: translateY(0);
+  box-shadow: inset 0 2px 4px rgba(27, 31, 39, 0.12);
+}
 
 .btn-ps-primary {
-  background: linear-gradient(180deg, #3478d7 0%, #2254a1 100%);
-  border-color: #63a4ff;
-  color: #fff;
+  background: linear-gradient(180deg, #2d7be5 0%, #1c5db8 100%);
+  border-color: #184e9c;
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(30, 111, 217, 0.25);
 }
 .btn-ps-primary:hover {
-  background: linear-gradient(180deg, #4389eb 0%, #2b64bd 100%);
-  border-color: #90c0ff;
+  background: linear-gradient(180deg, #3c88f0 0%, #2369cc 100%);
+  border-color: #144387;
+  color: #ffffff;
 }
 
 .btn-ps-accent {
-  background: linear-gradient(180deg, #52304c 0%, #3a2036 100%);
-  border-color: var(--ps-squ);
+  background: linear-gradient(180deg, #d85c96 0%, #b33b73 100%);
+  border-color: #962c5e;
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .btn-ps-accent:hover {
-  background: linear-gradient(180deg, #693c61 0%, #4b2846 100%);
-  border-color: #f8a5c5;
+  background: linear-gradient(180deg, #e36da4 0%, #c44580 100%);
+  border-color: #822451;
+  color: #ffffff;
 }
+.btn-ps-accent .g-squ { color: #ffe3f0; }
 
 .btn-ps-danger {
-  background: linear-gradient(180deg, #6e2630 0%, #4d1920 100%);
-  border-color: var(--ps-cir);
+  background: linear-gradient(180deg, #e0484a 0%, #b82c2e 100%);
+  border-color: #962224;
+  color: #ffffff;
 }
 .btn-ps-danger:hover {
-  background: linear-gradient(180deg, #8a2f3c 0%, #63202a 100%);
+  background: linear-gradient(180deg, #eb5759 0%, #c93436 100%);
 }
 
 .btn-ps-success {
-  background: linear-gradient(180deg, #1f6b43 0%, #154a2e 100%);
-  border-color: var(--ps-tri);
+  background: linear-gradient(180deg, #17ab63 0%, #0e8249 100%);
+  border-color: #0b6b3c;
+  color: #ffffff;
+}
+.btn-ps-success:hover {
+  background: linear-gradient(180deg, #1cbd6f 0%, #129655 100%);
 }
 
 .btn-icon.active {
   border-color: var(--ps-tri);
   color: var(--ps-tri);
+  background: #e9f7ef;
 }
 
 .btn-ps.unlocked {
   border-color: var(--ps-tri);
-  background: linear-gradient(180deg, #1d4d3a 0%, #143328 100%);
+  background: linear-gradient(180deg, #e8f8ef 0%, #d2f0df 100%);
+  color: #0a5c33;
 }
 
 /* CONTENEDOR PRINCIPAL */
@@ -218,11 +237,11 @@ body.crt-on .crt-overlay { opacity: 1; }
   padding: 20px 20px 80px;
 }
 
-/* PANELES BEVELED */
+/* PANELES BEVELED ESTILO PLÁSTICO PS1 */
 .ps-panel {
-  background: linear-gradient(180deg, rgba(28, 37, 61, 0.94) 0%, rgba(20, 27, 45, 0.96) 100%);
+  background: linear-gradient(180deg, #f6f7f9 0%, #ebedf1 100%);
   border: 1px solid var(--ps-border);
-  border-top-color: var(--ps-border-light);
+  border-top-color: #ffffff;
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
   padding: 18px;
@@ -243,7 +262,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--ps-silver);
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -257,16 +276,18 @@ body.crt-on .crt-overlay { opacity: 1; }
   margin-bottom: 14px;
 }
 .stat-card {
-  background: rgba(11, 16, 29, 0.55);
-  border: 1px solid var(--ps-border);
+  background: #ffffff;
+  border: 1px solid #cfd3dc;
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-shadow: inset 0 1px 2px rgba(27, 31, 39, 0.04);
 }
 .stat-label {
   font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -282,8 +303,8 @@ body.crt-on .crt-overlay { opacity: 1; }
   color: var(--text-dim);
 }
 .stat-card.private-card {
-  border-color: rgba(46, 204, 113, 0.45);
-  background: rgba(20, 51, 40, 0.35);
+  border-color: rgba(15, 157, 88, 0.45);
+  background: #effaf3;
 }
 .stat-card.private-card .stat-value {
   color: var(--ps-tri);
@@ -294,12 +315,13 @@ body.crt-on .crt-overlay { opacity: 1; }
   margin-top: 6px;
 }
 .progress-bar-track {
-  height: 8px;
-  background: rgba(11, 16, 29, 0.8);
+  height: 9px;
+  background: #d5d9e2;
   border: 1px solid var(--ps-border);
   border-radius: 99px;
   overflow: hidden;
   display: flex;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .progress-seg-done { background: var(--ps-tri); height: 100%; transition: width 0.3s ease; }
 .progress-seg-play { background: var(--ps-cro); height: 100%; transition: width 0.3s ease; }
@@ -319,7 +341,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   overflow-x: auto;
   padding-bottom: 6px;
   scrollbar-width: thin;
-  scrollbar-color: var(--ps-border-light) transparent;
+  scrollbar-color: var(--ps-border-dark) transparent;
 }
 .console-pill {
   display: inline-flex;
@@ -327,31 +349,36 @@ body.crt-on .crt-overlay { opacity: 1; }
   gap: 8px;
   padding: 8px 13px;
   border-radius: var(--radius-sm);
-  background: rgba(11, 16, 29, 0.65);
+  background: #ffffff;
   border: 1px solid var(--ps-border);
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ps-silver);
+  color: var(--text-muted);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 .console-pill:hover {
   border-color: var(--ps-cro);
-  background: var(--bg-panel-alt);
+  color: var(--text-main);
+  background: #f4f7fc;
 }
 .console-pill.active {
-  background: linear-gradient(180deg, #2d62b8 0%, #1d4280 100%);
-  border-color: #7ab3ff;
-  color: #fff;
-  box-shadow: 0 0 12px rgba(77, 166, 255, 0.25);
+  background: linear-gradient(180deg, #2d7be5 0%, #1c5db8 100%);
+  border-color: #184e9c;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 111, 217, 0.28);
 }
 .console-pill .pill-count {
   font-family: var(--font-mono);
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(27, 31, 39, 0.08);
+  color: inherit;
+}
+.console-pill.active .pill-count {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 /* FILTROS */
@@ -371,16 +398,16 @@ body.crt-on .crt-overlay { opacity: 1; }
   width: 100%;
   padding: 8px 11px;
   border-radius: var(--radius-sm);
-  background: rgba(11, 16, 29, 0.85);
+  background: #ffffff;
   border: 1px solid var(--ps-border);
   color: var(--text-main);
   font-size: 13px;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .ps-input:focus, .ps-select:focus, .ps-textarea:focus {
   border-color: var(--ps-cro);
-  box-shadow: 0 0 0 2px rgba(77, 166, 255, 0.18);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.15);
 }
 .search-input-wrap {
   flex: 1 1 280px;
@@ -416,22 +443,24 @@ body.crt-on .crt-overlay { opacity: 1; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 14px 0 12px;
+  margin: 14px 0 14px;
   flex-wrap: wrap;
   font-size: 12px;
   color: var(--text-muted);
 }
 
-/* GALERÍA DE JUEGOS */
+/* GALERÍA DE JUEGOS (ALINEADA POR BASE COMO ESTANTERÍA REAL) */
 .games-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 16px;
+  gap: 18px;
+  align-items: end;
 }
 
 .game-card {
-  background: linear-gradient(180deg, #1d263e 0%, #141b2d 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f6 100%);
   border: 1px solid var(--ps-border);
+  border-bottom-color: var(--ps-border-dark);
   border-radius: var(--radius);
   overflow: hidden;
   display: flex;
@@ -439,22 +468,58 @@ body.crt-on .crt-overlay { opacity: 1; }
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   position: relative;
+  box-shadow: 0 3px 10px rgba(27, 31, 39, 0.08);
 }
 .game-card:hover {
   transform: translateY(-4px);
   border-color: var(--ps-cro);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(77, 166, 255, 0.35);
+  box-shadow: 0 12px 24px rgba(27, 31, 39, 0.14), 0 0 0 1px rgba(30, 111, 217, 0.3);
 }
 
-/* CARÁTULA Y PLACEHOLDER ESTILIZADO POR CONSOLA */
+/* =========================================================
+   PROPORCIONES REALES DE CARÁTULA POR FORMATO DE CONSOLA
+   ========================================================= */
 .cover-box {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
-  background: #0d1322;
+  background: #dfe2e8;
   overflow: hidden;
   border-bottom: 1px solid var(--ps-border);
 }
+
+/* PS1: Caja CD Jewel Case cuadrada (1:1) */
+.cover-box.c-PS1 {
+  aspect-ratio: 1 / 1;
+}
+/* PS2: Caja DVD estándar (135 × 190 mm) */
+.cover-box.c-PS2 {
+  aspect-ratio: 135 / 190;
+}
+/* PS3, PS4, PS5: Caja Blu-ray estándar (135 × 170 mm) */
+.cover-box.c-PS3,
+.cover-box.c-PS4,
+.cover-box.c-PS5 {
+  aspect-ratio: 135 / 170;
+}
+/* Nintendo Switch / Switch 2: Caja alta y estilizada (105 × 170 mm) */
+.cover-box.c-Switch,
+.cover-box.c-Switch-2 {
+  aspect-ratio: 105 / 170;
+}
+/* SNES: Cartucho / caja horizontal clásica */
+.cover-box.c-SNES {
+  aspect-ratio: 1.42 / 1;
+}
+/* NES: Cartucho / caja vertical clásica */
+.cover-box.c-NES {
+  aspect-ratio: 0.72 / 1;
+}
+/* GBA: Caja cuadrada clásica */
+.cover-box.c-GBA {
+  aspect-ratio: 1 / 1;
+}
+
 .cover-box img {
   width: 100%;
   height: 100%;
@@ -470,7 +535,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   justify-content: space-between;
   padding: 12px;
   position: relative;
-  background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.08), transparent 60%), #131a2c;
+  background: radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.9), transparent 65%), #e6e8ee;
 }
 .cover-placeholder::before {
   content: '';
@@ -494,53 +559,53 @@ body.crt-on .crt-overlay { opacity: 1; }
   padding: 2px 6px;
   border-radius: 3px;
   background: var(--console-accent, var(--ps-cro));
-  color: #fff;
+  color: #ffffff;
   text-transform: uppercase;
 }
 .cover-ph-year {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--ps-silver-dim);
+  color: var(--text-muted);
 }
 .cover-ph-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.25;
-  color: #fff;
+  color: var(--text-main);
   text-align: center;
-  padding: 8px 4px;
+  padding: 6px 4px;
   word-break: break-word;
 }
 .cover-ph-footer {
   font-size: 10px;
   color: var(--text-dim);
   text-align: center;
-  border-top: 1px solid rgba(255,255,255,0.08);
-  padding-top: 6px;
+  border-top: 1px solid rgba(27, 31, 39, 0.1);
+  padding-top: 5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* Colores identitarios por consola */
-.c-PS1 { --console-accent: #6c758d; }
+.c-PS1 { --console-accent: #5b6270; }
 .c-PS2 { --console-accent: #1d5bd6; }
-.c-PS3 { --console-accent: #222938; }
+.c-PS3 { --console-accent: #2c3342; }
 .c-PS4 { --console-accent: #00439c; }
-.c-PS5 { --console-accent: #3b82f6; }
-.c-Switch { --console-accent: #e60012; }
-.c-Switch-2 { --console-accent: #b8001f; }
-.c-SNES { --console-accent: #6d52b8; }
-.c-NES { --console-accent: #c41e3a; }
+.c-PS5 { --console-accent: #2563eb; }
+.c-Switch { --console-accent: #d90012; }
+.c-Switch-2 { --console-accent: #a6001c; }
+.c-SNES { --console-accent: #6246b0; }
+.c-NES { --console-accent: #bf1b36; }
 .c-GBA { --console-accent: #4c3b9c; }
 
 /* BADGES SUPERPUESTOS EN CARÁTULA */
 .cover-badges-top {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
+  top: 7px;
+  left: 7px;
+  right: 7px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -549,9 +614,9 @@ body.crt-on .crt-overlay { opacity: 1; }
 }
 .cover-badges-bottom {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  right: 8px;
+  bottom: 7px;
+  left: 7px;
+  right: 7px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -568,25 +633,26 @@ body.crt-on .crt-overlay { opacity: 1; }
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: rgba(11, 16, 29, 0.88);
-  border: 1px solid rgba(255,255,255,0.18);
-  color: #fff;
+  background: rgba(27, 31, 39, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
 }
 .badge-console {
   background: var(--console-accent, #2d62b8);
-  border-color: rgba(255,255,255,0.25);
+  border-color: rgba(255, 255, 255, 0.3);
 }
-.badge-region { font-family: var(--font-mono); color: var(--ps-silver); }
-.badge-repro { background: #8f3d00; border-color: #ff9f43; color: #ffe6cc; }
-.badge-solocd { background: #0d4b6e; border-color: #48dbfb; color: #dff9ff; }
-.badge-sellado { background: #145a32; border-color: var(--ps-tri); color: #d5f5e3; }
-.badge-special { background: #6b4e00; border-color: var(--gold); color: #fff3c4; }
-.badge-trade { background: #5b2245; border-color: var(--ps-squ); color: #ffd6e8; }
-.badge-done { background: #145a32; border-color: var(--ps-tri); color: #d5f5e3; }
-.badge-playing { background: #1b4f72; border-color: var(--ps-cro); color: #d6eaf8; }
+.badge-region { font-family: var(--font-mono); color: #eef1f7; }
+.badge-repro { background: #a84900; border-color: #ffab66; color: #fff4eb; }
+.badge-solocd { background: #0b5d87; border-color: #66d9ff; color: #ebfbff; }
+.badge-sellado { background: #0f7a44; border-color: #5ee69d; color: #eafff3; }
+.badge-special { background: #8f6800; border-color: #ffd666; color: #fffbe6; }
+.badge-trade { background: #8c275d; border-color: #ff99cc; color: #fff0f7; }
+.badge-done { background: #0f7a44; border-color: #5ee69d; color: #eafff3; }
+.badge-playing { background: #195eb8; border-color: #7ab8ff; color: #eef6ff; }
 
 .card-body {
-  padding: 11px 12px 12px;
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -664,8 +730,8 @@ body.crt-on .crt-overlay { opacity: 1; }
 }
 .detail-cover-wrap .cover-box {
   border-radius: var(--radius);
-  border: 2px solid var(--ps-border-light);
-  box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+  border: 2px solid var(--ps-border);
+  box-shadow: 0 12px 28px rgba(27, 31, 39, 0.16);
 }
 .detail-title {
   font-family: var(--font-display);
@@ -673,6 +739,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   font-weight: 800;
   line-height: 1.2;
   margin-bottom: 8px;
+  color: var(--text-main);
 }
 .detail-badges {
   display: flex;
@@ -687,13 +754,14 @@ body.crt-on .crt-overlay { opacity: 1; }
   margin-bottom: 18px;
 }
 .spec-item {
-  background: rgba(11, 16, 29, 0.55);
-  border: 1px solid var(--ps-border);
+  background: #ffffff;
+  border: 1px solid #cfd3dc;
   border-radius: var(--radius-sm);
   padding: 10px 12px;
 }
 .spec-key {
   font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-dim);
@@ -712,8 +780,8 @@ body.crt-on .crt-overlay { opacity: 1; }
   gap: 10px;
   align-items: center;
   padding: 14px;
-  background: rgba(11, 16, 29, 0.45);
-  border: 1px solid var(--ps-border);
+  background: #ffffff;
+  border: 1px solid #cfd3dc;
   border-radius: var(--radius-sm);
   margin-bottom: 18px;
 }
@@ -725,22 +793,27 @@ body.crt-on .crt-overlay { opacity: 1; }
 .status-chip {
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--ps-border-light);
-  background: var(--bg-panel);
+  border: 1px solid var(--ps-border);
+  background: #f1f3f6;
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.status-chip.active-Pendiente { background: #3b4252; border-color: var(--ps-silver); color: #fff; }
-.status-chip.active-Jugando { background: #1d4e89; border-color: var(--ps-cro); color: #fff; }
-.status-chip.active-Completado { background: #19613b; border-color: var(--ps-tri); color: #fff; }
-.status-chip.active-trade { background: #6b244e; border-color: var(--ps-squ); color: #fff; }
+.status-chip:hover {
+  border-color: var(--ps-cro);
+  color: var(--text-main);
+}
+.status-chip.active-Pendiente { background: #525866; border-color: #3a3f4b; color: #ffffff; }
+.status-chip.active-Jugando { background: var(--ps-cro); border-color: #1656ad; color: #ffffff; }
+.status-chip.active-Completado { background: var(--ps-tri); border-color: #0b7a44; color: #ffffff; }
+.status-chip.active-trade { background: var(--ps-squ); border-color: #a33269; color: #ffffff; }
 
 /* BLOQUE FINANCIERO PRIVADO */
 .finance-panel {
-  background: rgba(17, 46, 36, 0.35);
-  border: 1px solid rgba(46, 204, 113, 0.45);
+  background: #effaf3;
+  border: 1px solid rgba(15, 157, 88, 0.45);
   border-radius: var(--radius-sm);
   padding: 16px;
   margin-top: 14px;
@@ -775,15 +848,15 @@ body.crt-on .crt-overlay { opacity: 1; }
   border-top: 1px solid var(--ps-border);
 }
 .log-box {
-  background: #080c16;
-  border: 1px solid var(--ps-border);
+  background: #1b1f27;
+  border: 1px solid var(--ps-border-dark);
   border-radius: var(--radius-sm);
   padding: 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   max-height: 220px;
   overflow-y: auto;
-  color: var(--ps-silver);
+  color: #e2e4e9;
   margin-top: 12px;
 }
 
@@ -791,7 +864,7 @@ body.crt-on .crt-overlay { opacity: 1; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 16, 0.8);
+  background: rgba(27, 31, 39, 0.55);
   backdrop-filter: blur(4px);
   z-index: 100;
   display: flex;
@@ -802,11 +875,11 @@ body.crt-on .crt-overlay { opacity: 1; }
 .modal-box {
   width: 100%;
   max-width: 400px;
-  background: linear-gradient(180deg, #1d263e 0%, #141b2d 100%);
-  border: 1px solid var(--ps-border-light);
+  background: linear-gradient(180deg, #ffffff 0%, #eceef2 100%);
+  border: 1px solid var(--ps-border-dark);
   border-radius: var(--radius);
   padding: 20px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  box-shadow: 0 20px 50px rgba(27, 31, 39, 0.25);
 }
 .modal-header {
   display: flex;
@@ -817,6 +890,7 @@ body.crt-on .crt-overlay { opacity: 1; }
 .modal-header h2 {
   font-family: var(--font-display);
   font-size: 16px;
+  color: var(--text-main);
 }
 .modal-close {
   background: none;
@@ -855,7 +929,7 @@ body.crt-on .crt-overlay { opacity: 1; }
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(12, 17, 30, 0.94);
+  background: rgba(235, 237, 241, 0.96);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--ps-border);
   z-index: 40;
@@ -889,13 +963,13 @@ body.crt-on .crt-overlay { opacity: 1; }
   gap: 8px;
 }
 .toast {
-  background: #1b243b;
+  background: #1b1f27;
   border: 1px solid var(--ps-cro);
-  color: #fff;
+  color: #ffffff;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   font-size: 12px;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+  box-shadow: 0 8px 20px rgba(27, 31, 39, 0.25);
   animation: slideIn 0.2s ease;
 }
 @keyframes slideIn {
