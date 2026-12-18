@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PS1 Vault — Colección de Videojuegos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="crt-overlay" class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Barra superior estilo BIOS / Launcher PS1 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#/" class="brand" id="brand-home">
+        <div class="ps-glyphs" aria-hidden="true">
+          <span class="g-tri">△</span>
+          <span class="g-cir">○</span>
+          <span class="g-cro">✕</span>
+          <span class="g-squ">□</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">GAME VAULT</span>
+          <span class="brand-sub">MEMORY CARD // COLECCIÓN</span>
+        </div>
+      </a>
+
+      <nav class="topbar-actions" aria-label="Acciones principales">
+        <button id="btn-crt" class="btn-icon" title="Alternar efecto CRT sutil" aria-pressed="false">
+          <span class="mono">CRT</span>
+        </button>
+
+        <button id="btn-admin-nav" class="btn-ps btn-ps-accent hidden" title="Abrir Panel de Administración">
+          <span class="g-squ">□</span> Panel Admin
+        </button>
+
+        <button id="btn-private-toggle" class="btn-ps" title="Modo Privado (Precios CLP y Administración)">
+          <span id="private-icon">🔒</span>
+          <span id="private-label">Modo Privado</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenedor principal SPA -->
+  <main id="app" class="app-container" role="main"></main>
+
+  <!-- Footer estilo barra de comandos PS1 -->
+  <footer class="ps-footer">
+    <div class="ps-footer-inner">
+      <div class="ps-legend">
+        <span><strong class="g-cro">✕</strong> Abrir ficha</span>
+        <span><strong class="g-cir">○</strong> Volver (ESC)</span>
+        <span><strong class="g-tri">△</strong> Limpiar filtros</span>
+        <span><strong class="g-squ">□</strong> Modo Privado / Admin</span>
+      </div>
+      <div class="ps-meta mono" id="footer-status">
+        SLOT 1 // 320 TÍTULOS
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal PIN Modo Privado -->
+  <div id="pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="pin-modal-title">🔒 Desbloquear Modo Privado</h2>
+        <button class="modal-close" id="pin-modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-desc">
+        Ingresa tu PIN para ver valores en <strong>CLP</strong>, estadísticas de inversión y habilitar el <strong>Panel de Administración</strong>.
+      </p>
+      <form id="pin-form" autocomplete="off">
+        <label for="pin-input" class="field-label">PIN de acceso (por defecto: <span class="mono">1994</span>)</label>
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="ps-input pin-input" required />
+        <p id="pin-error" class="form-error hidden">PIN incorrecto. Intenta nuevamente.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-ps" id="pin-cancel">Cancelar</button>
+          <button type="submit" class="btn-ps btn-ps-primary">Desbloquear</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Base de datos inicial embebida (funciona sin servidor local) -->
+  <script src="data/games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
