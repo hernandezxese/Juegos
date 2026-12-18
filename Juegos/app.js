@@ -5,6 +5,8 @@
   const PIN_KEY = 'ps1_vault_pin_v1';
   const RAWG_KEY = 'ps1_vault_rawg_key_v1';
   const CRT_KEY = 'ps1_vault_crt_v1';
+  const SFX_KEY = 'ps1_vault_sfx_v1';
+  const VIEW_KEY = 'ps1_vault_view_v1';
   const PAGE_SIZE = 48;
 
   const CONSOLES_ORDER = ['PS1', 'PS2', 'PS3', 'PS4', 'PS5', 'Switch', 'Switch 2', 'SNES', 'NES', 'GBA'];
@@ -25,6 +27,8 @@
   const state = {
     games: [],
     privateMode: false,
+    sfxEnabled: false,
+    viewMode: 'grid', // 'grid' | 'shelf'
     page: 1,
     filters: {
       q: '',
@@ -43,6 +47,54 @@
     batchRunning: false,
     batchStop: false
   };
+
+  // =========================================================
+  // SONIDOS SUTILES ESTILO BIOS / MEMORY CARD PS1 (Web Audio)
+  // =========================================================
+  let audioCtx = null;
+  function playSfx(type = 'tick') {
+    if (!state.sfxEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'select') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(990, now + 0.06);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (type === 'back') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.08);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else {
+        // tick suave de navegación
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(780, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+    } catch (_) {
+      // Ignorar si el navegador bloquea audio
+    }
+  }
 
   // Utilidades
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -84,6 +136,21 @@
     }, 2800);
   }
 
+  async function copyText(text, successMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(successMsg);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(successMsg);
+    }
+  }
+
   // Persistencia
   function loadGames() {
     try {
@@ -106,7 +173,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.games));
     } catch (e) {
-      toast('Aviso: espacio de LocalStorage lleno. Exporta un respaldo JSON.');
+      toast('Aviso: espacio de LocalStorage lleno. Exporta un respaldo JSON/JS.');
     }
     updateFooterStatus();
   }
@@ -234,7 +301,7 @@
   }
 
   // =========================================================
-  // VISTA 1: DASHBOARD + GALERÍA
+  // VISTA 1: DASHBOARD + GALERÍA / ESTANTERÍA
   // =========================================================
   function renderHome() {
     const app = $('#app');
@@ -360,7 +427,7 @@
           <div class="stat-card">
             <span class="stat-label">Intercambiables</span>
             <span class="stat-value" style="color:var(--ps-squ)">${tradable}</span>
-            <span class="stat-sub">Disponibles para cambio</span>
+            <span class="stat-sub"><a href="#/intercambiables" style="text-decoration:underline;">Ver vitrina compartible →</a></span>
           </div>
           <div class="stat-card">
             <span class="stat-label">Ed. Especiales / Sellados</span>
@@ -479,10 +546,14 @@
 
       <div class="results-meta">
         <span>Mostrando <strong class="mono">${filtered.length}</strong> de <strong class="mono">${total}</strong> juegos</span>
-        ${state.privateMode ? `<button class="btn-ps btn-ps-primary" id="btn-quick-add">+ Agregar juego</button>` : ''}
+        <div class="view-toggle-group">
+          <button class="btn-ps ${state.viewMode === 'grid' ? 'active-view' : ''}" id="btn-view-grid" title="Vista Galería">▦ Galería</button>
+          <button class="btn-ps ${state.viewMode === 'shelf' ? 'active-view' : ''}" id="btn-view-shelf" title="Vista Estantería compacta">▤ Estantería</button>
+          ${state.privateMode ? `<button class="btn-ps btn-ps-primary" id="btn-quick-add">+ Agregar juego</button>` : ''}
+        </div>
       </div>
 
-      <section class="games-grid" id="games-grid" aria-label="Galería de juegos">
+      <section class="games-grid ${state.viewMode === 'shelf' ? 'shelf-mode' : ''}" id="games-grid" aria-label="Galería de juegos">
         ${cardsHTML}
       </section>
 
@@ -496,6 +567,7 @@
     $('#console-strip')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.console-pill');
       if (!btn) return;
+      playSfx('tick');
       state.filters.consola = btn.dataset.console;
       state.page = 1;
       renderHome();
@@ -523,6 +595,7 @@
       const el = $(id);
       if (!el) return;
       el.addEventListener('change', () => {
+        playSfx('tick');
         state.filters[key] = el.value;
         state.page = 1;
         renderHome();
@@ -538,6 +611,7 @@
     bindSelect('#f-sort', 'sort');
 
     $('#btn-reset-filters')?.addEventListener('click', () => {
+      playSfx('back');
       state.filters = {
         q: '', consola: 'ALL', region: 'ALL', estadoFisico: 'ALL',
         estadoJuego: 'ALL', intercambiable: 'ALL', edicionEspecial: 'ALL',
@@ -548,7 +622,22 @@
       toast('Filtros restablecidos');
     });
 
+    $('#btn-view-grid')?.addEventListener('click', () => {
+      playSfx('tick');
+      state.viewMode = 'grid';
+      localStorage.setItem(VIEW_KEY, 'grid');
+      renderHome();
+    });
+
+    $('#btn-view-shelf')?.addEventListener('click', () => {
+      playSfx('tick');
+      state.viewMode = 'shelf';
+      localStorage.setItem(VIEW_KEY, 'shelf');
+      renderHome();
+    });
+
     $('#btn-quick-add')?.addEventListener('click', () => {
+      playSfx('select');
       state.editingId = null;
       state.adminTab = 'form';
       location.hash = '#/admin';
@@ -557,6 +646,7 @@
     $('#games-grid')?.addEventListener('click', (e) => {
       const card = e.target.closest('.game-card');
       if (!card) return;
+      playSfx('select');
       location.hash = `#/juego/${card.dataset.slug}`;
     });
 
@@ -565,21 +655,120 @@
         const card = e.target.closest('.game-card');
         if (card) {
           e.preventDefault();
+          playSfx('select');
           location.hash = `#/juego/${card.dataset.slug}`;
         }
       }
     });
 
     $('#pg-prev')?.addEventListener('click', () => {
-      if (state.page > 1) { state.page--; renderHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (state.page > 1) {
+        playSfx('tick');
+        state.page--;
+        renderHome();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
     $('#pg-next')?.addEventListener('click', () => {
-      state.page++; renderHome(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      playSfx('tick');
+      state.page++;
+      renderHome();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
   // =========================================================
-  // VISTA 2: PÁGINA DEDICADA POR JUEGO (#/juego/slug)
+  // VISTA 2: VITRINA COMPARTIBLE DE INTERCAMBIABLES (#/intercambiables)
+  // =========================================================
+  function renderTradables() {
+    const app = $('#app');
+    const tradables = state.games
+      .filter(g => g.intercambiable)
+      .sort((a, b) => {
+        const ia = CONSOLES_ORDER.indexOf(a.consola);
+        const ib = CONSOLES_ORDER.indexOf(b.consola);
+        if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        return a.titulo.localeCompare(b.titulo, 'es');
+      });
+
+    const cardsHTML = tradables.length
+      ? tradables.map(g => `
+          <article class="game-card" data-slug="${esc(g.slug)}" tabindex="0" role="button" aria-label="Ver ${esc(g.titulo)}">
+            ${renderCoverMarkup(g, true)}
+            <div class="card-body">
+              <h3 class="card-title">${esc(g.titulo)}</h3>
+              <div class="card-meta">
+                <span>${g.anio || '—'} · ${esc(g.estadoFisico || '')}</span>
+              </div>
+              ${g.detalle ? `<div class="card-meta" style="color:var(--text-dim);">${esc(g.detalle)}</div>` : ''}
+            </div>
+          </article>
+        `).join('')
+      : `<div class="empty-state" style="grid-column: 1 / -1;">
+           <h3>Aún no hay juegos marcados como intercambiables</h3>
+           <p>Entra a la ficha de cualquier juego y activa "Marcar como Intercambiable" para mostrarlo aquí.</p>
+         </div>`;
+
+    app.innerHTML = `
+      <div class="detail-nav">
+        <a href="#/" class="btn-ps"><span class="g-cir">○</span> Volver a la colección</a>
+      </div>
+
+      <section class="ps-panel">
+        <div class="trade-hero">
+          <div>
+            <h1 class="trade-hero-title">⇄ Juegos Disponibles para Intercambio</h1>
+            <p style="color:var(--text-muted); font-size:13px;">
+              Vitrina pública sin precios privados. Actualmente hay <strong class="mono">${tradables.length}</strong> título(s) disponible(s).
+            </p>
+          </div>
+          <div class="trade-actions">
+            <button class="btn-ps btn-ps-primary" id="btn-copy-trade-text" ${!tradables.length ? 'disabled' : ''}>📋 Copiar lista (WhatsApp)</button>
+            <button class="btn-ps" id="btn-copy-trade-link">🔗 Copiar enlace</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="games-grid ${state.viewMode === 'shelf' ? 'shelf-mode' : ''}" id="trade-grid" aria-label="Juegos intercambiables">
+        ${cardsHTML}
+      </section>
+    `;
+
+    $('#trade-grid')?.addEventListener('click', (e) => {
+      const card = e.target.closest('.game-card');
+      if (!card) return;
+      playSfx('select');
+      location.hash = `#/juego/${card.dataset.slug}`;
+    });
+
+    $('#btn-copy-trade-text')?.addEventListener('click', () => {
+      playSfx('select');
+      const grouped = {};
+      tradables.forEach(g => {
+        if (!grouped[g.consola]) grouped[g.consola] = [];
+        grouped[g.consola].push(g);
+      });
+      const lines = ['🎮 *JUEGOS DISPONIBLES PARA INTERCAMBIO*', ''];
+      Object.keys(grouped).forEach(consoleName => {
+        lines.push(`*${consoleName}* (${grouped[consoleName].length})`);
+        grouped[consoleName].forEach(g => {
+          const extras = [g.region, g.edicion, g.detalle || g.estadoFisico].filter(Boolean).join(' · ');
+          lines.push(`• ${g.titulo}${extras ? ` (${extras})` : ''}`);
+        });
+        lines.push('');
+      });
+      copyText(lines.join('\n').trim(), 'Lista copiada para WhatsApp / grupos');
+    });
+
+    $('#btn-copy-trade-link')?.addEventListener('click', () => {
+      playSfx('select');
+      const url = `${location.origin}${location.pathname}#/intercambiables`;
+      copyText(url, 'Enlace de Intercambiables copiado');
+    });
+  }
+
+  // =========================================================
+  // VISTA 3: PÁGINA DEDICADA POR JUEGO (#/juego/slug)
   // =========================================================
   function renderGameDetail(slug) {
     const app = $('#app');
@@ -617,12 +806,17 @@
       const hasBuy = typeof game.valorCompraCLP === 'number' && !Number.isNaN(game.valorCompraCLP);
       const hasCurr = typeof game.valorActualCLP === 'number' && !Number.isNaN(game.valorActualCLP);
       const diff = (hasBuy && hasCurr) ? (game.valorActualCLP - game.valorCompraCLP) : null;
+      const pcQuery = encodeURIComponent(`${game.titulo} ${game.consola}`);
+      const pcUrl = `https://www.pricecharting.com/search-products?q=${pcQuery}&type=prices`;
 
       financeBlock = `
         <div class="finance-panel">
           <div class="section-header" style="margin-bottom:6px;">
             <span class="section-title" style="color:var(--ps-tri);">🔓 Información Privada (CLP)</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="${pcUrl}" target="_blank" rel="noopener noreferrer" class="btn-ps btn-ps-pricecharting" title="Consultar precio de mercado en PriceCharting">
+                📈 PriceCharting
+              </a>
               <button class="btn-ps" id="btn-fetch-single-cover">🖼 Buscar carátula (RAWG)</button>
               <button class="btn-ps btn-ps-primary" id="btn-edit-game">✎ Editar ficha</button>
               <button class="btn-ps btn-ps-danger" id="btn-delete-game">🗑 Eliminar</button>
@@ -706,6 +900,7 @@
     // Eventos rápidos de estado
     app.querySelectorAll('[data-status]').forEach(btn => {
       btn.addEventListener('click', () => {
+        playSfx('select');
         game.estadoJuego = btn.dataset.status;
         saveGames();
         toast(`Estado actualizado a: ${game.estadoJuego}`);
@@ -714,6 +909,7 @@
     });
 
     $('#btn-toggle-trade')?.addEventListener('click', () => {
+      playSfx('select');
       game.intercambiable = !game.intercambiable;
       saveGames();
       toast(game.intercambiable ? 'Marcado como intercambiable' : 'Quitado de intercambiables');
@@ -721,6 +917,7 @@
     });
 
     $('#btn-edit-game')?.addEventListener('click', () => {
+      playSfx('select');
       state.editingId = game.id;
       state.adminTab = 'form';
       location.hash = `#/admin/editar/${game.id}`;
@@ -728,6 +925,7 @@
 
     $('#btn-delete-game')?.addEventListener('click', () => {
       if (confirm(`¿Eliminar "${game.titulo}" (${game.consola}) de tu colección?`)) {
+        playSfx('back');
         state.games = state.games.filter(g => g.id !== game.id);
         saveGames();
         toast('Juego eliminado');
@@ -743,21 +941,23 @@
         location.hash = '#/admin';
         return;
       }
+      playSfx('tick');
       toast('Buscando carátula en RAWG...');
       const res = await fetchRawgGame(game.titulo, apiKey);
       if (res && res.background_image) {
         game.caratula = res.background_image;
         saveGames();
+        playSfx('select');
         toast('¡Carátula encontrada y guardada!');
         renderGameDetail(game.slug);
       } else {
-        toast('No se encontró carátula automática. Puedes pegar una URL en Editar ficha.');
+        toast('No se encontró carátula automática. Puedes pegar una URL o usar img/ en Editar ficha.');
       }
     });
   }
 
   // =========================================================
-  // VISTA 3: PANEL DE ADMINISTRACIÓN (#/admin)
+  // VISTA 4: PANEL DE ADMINISTRACIÓN (#/admin)
   // =========================================================
   function renderAdmin() {
     const app = $('#app');
@@ -790,7 +990,7 @@
             🖼 Carátulas Automáticas (RAWG)
           </button>
           <button class="btn-ps ${state.adminTab === 'backup' ? 'btn-ps-primary' : ''}" data-tab="backup">
-            💾 Respaldo JSON y PIN
+            💾 GitHub Sync (games.js) y PIN
           </button>
         </div>
 
@@ -800,6 +1000,7 @@
 
     app.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
+        playSfx('tick');
         state.adminTab = btn.dataset.tab;
         if (state.adminTab !== 'form') state.editingId = null;
         renderAdmin();
@@ -815,6 +1016,7 @@
     const container = $('#admin-tab-content');
     const isEdit = Boolean(g);
     const val = (k, def = '') => (g && g[k] !== null && g[k] !== undefined ? g[k] : def);
+    const currentCover = val('caratula');
 
     container.innerHTML = `
       <h2 class="section-title" style="margin-bottom:14px;">${isEdit ? `Editando: ${esc(g.titulo)}` : 'Nuevo juego en la colección'}</h2>
@@ -878,10 +1080,19 @@
 
         <div class="form-grid" style="margin-top:14px;">
           <div class="filter-group" style="grid-column: 1 / -1;">
-            <label class="field-label" for="gf-caratula">URL de Carátula (o busca con RAWG)</label>
+            <label class="field-label" for="gf-caratula">Carátula (URL externa, RAWG o foto real en carpeta <code>img/</code>)</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="gf-caratula" class="ps-input" style="flex:1;" value="${esc(val('caratula'))}" placeholder="https://..." />
-              <button type="button" class="btn-ps" id="btn-rawg-autocomplete">✨ Autocompletar con RAWG</button>
+              <input id="gf-caratula" class="ps-input" style="flex:1; min-width:220px;" value="${esc(currentCover)}" placeholder="https://... o img/mi-juego.jpg" />
+              <button type="button" class="btn-ps" id="btn-rawg-autocomplete">✨ Autocompletar RAWG</button>
+              <button type="button" class="btn-ps" id="btn-local-img-path" title="Generar ruta relativa para foto real subida a tu carpeta img/ en GitHub">📷 Usar ruta img/</button>
+            </div>
+            <div class="cover-preview-row">
+              <div class="cover-preview-thumb" id="cover-preview-thumb">
+                ${currentCover ? `<img src="${esc(currentCover)}" alt="Vista previa" onerror="this.parentElement.textContent='Sin vista previa';" />` : 'Sin imagen'}
+              </div>
+              <p class="helper-hint">
+                <strong>Fotos reales de tu colección:</strong> sube tu foto a la carpeta <code>img/</code> de tu repositorio en GitHub (ej. <code>img/pokemon-emerald-gba.jpg</code>) y presiona <strong>Usar ruta img/</strong> o escribe la ruta directamente.
+              </p>
             </div>
           </div>
         </div>
@@ -904,7 +1115,31 @@
       </form>
     `;
 
+    const updatePreview = (src) => {
+      const box = $('#cover-preview-thumb');
+      if (!box) return;
+      if (!src) {
+        box.textContent = 'Sin imagen';
+      } else {
+        box.innerHTML = `<img src="${esc(src)}" alt="Vista previa" onerror="this.parentElement.textContent='No encontrada aún';" />`;
+      }
+    };
+
+    $('#gf-caratula').addEventListener('input', (e) => updatePreview(e.target.value.trim()));
+
+    $('#btn-local-img-path').addEventListener('click', () => {
+      playSfx('tick');
+      const titulo = $('#gf-titulo').value.trim();
+      const consola = $('#gf-consola').value;
+      const suggestedSlug = g ? g.slug : slugify(`${titulo || 'juego'}-${consola}`);
+      const path = `img/${suggestedSlug}.jpg`;
+      $('#gf-caratula').value = path;
+      updatePreview(path);
+      toast(`Ruta asignada: ${path}`);
+    });
+
     $('#btn-cancel-edit')?.addEventListener('click', () => {
+      playSfx('back');
       state.editingId = null;
       location.hash = `#/juego/${g.slug}`;
     });
@@ -914,17 +1149,23 @@
       const apiKey = getRawgKey();
       if (!title) return toast('Escribe un título primero.');
       if (!apiKey) return toast('Guarda tu API Key de RAWG en la pestaña "Carátulas Automáticas".');
+      playSfx('tick');
       toast('Consultando RAWG...');
       const data = await fetchRawgGame(title, apiKey);
       if (!data) return toast('No se encontraron coincidencias en RAWG.');
-      if (data.background_image) $('#gf-caratula').value = data.background_image;
+      if (data.background_image) {
+        $('#gf-caratula').value = data.background_image;
+        updatePreview(data.background_image);
+      }
       if (data.released && !$('#gf-anio').value) $('#gf-anio').value = data.released.slice(0, 4);
       if (data.genres?.length && !$('#gf-genero').value) $('#gf-genero').value = data.genres.map(x => x.name).join(' / ');
+      playSfx('select');
       toast('¡Datos autocompletados!');
     });
 
     $('#game-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      playSfx('select');
       const titulo = $('#gf-titulo').value.trim();
       const consola = $('#gf-consola').value;
       const anioVal = $('#gf-anio').value ? parseInt($('#gf-anio').value, 10) : null;
@@ -1045,12 +1286,14 @@
     `;
 
     $('#btn-save-rawg').addEventListener('click', () => {
+      playSfx('select');
       const k = $('#rawg-key-input').value.trim();
       localStorage.setItem(RAWG_KEY, k);
       toast(k ? 'API Key de RAWG guardada' : 'API Key eliminada');
     });
 
     $('#btn-stop-batch').addEventListener('click', () => {
+      playSfx('back');
       state.batchStop = true;
       toast('Deteniendo proceso...');
     });
@@ -1064,6 +1307,7 @@
       const queue = state.games.filter(g => !g.caratula && (targetConsole === 'ALL' || g.consola === targetConsole));
       if (!queue.length) return toast('Todos los juegos seleccionados ya tienen carátula.');
 
+      playSfx('select');
       state.batchRunning = true;
       state.batchStop = false;
       $('#btn-start-batch').disabled = true;
@@ -1084,9 +1328,9 @@
         if (res && res.background_image) {
           g.caratula = res.background_image;
           ok++;
-          logBox.innerHTML += `<div style="color:var(--ps-tri)">[OK] ${esc(g.titulo)} (${esc(g.consola)})</div>`;
+          logBox.innerHTML += `<div style="color:#5ee69d">[OK] ${esc(g.titulo)} (${esc(g.consola)})</div>`;
         } else {
-          logBox.innerHTML += `<div style="color:var(--text-dim)">[--] Sin resultado: ${esc(g.titulo)}</div>`;
+          logBox.innerHTML += `<div style="color:#9aa3b8">[--] Sin resultado: ${esc(g.titulo)}</div>`;
         }
         logBox.scrollTop = logBox.scrollHeight;
         if (i % 5 === 0) saveGames();
@@ -1098,6 +1342,7 @@
       $('#btn-start-batch').disabled = false;
       $('#btn-stop-batch').classList.add('hidden');
       $('#batch-status').textContent = `Finalizado: ${ok} carátulas nuevas guardadas.`;
+      playSfx('select');
       toast(`Proceso completado: ${ok} carátulas agregadas.`);
     });
   }
@@ -1105,22 +1350,30 @@
   function renderAdminBackup() {
     const container = $('#admin-tab-content');
     container.innerHTML = `
-      <h2 class="section-title" style="margin-bottom:12px;">Respaldo de Base de Datos y Seguridad</h2>
+      <h2 class="section-title" style="margin-bottom:12px;">Sincronización con GitHub, Respaldo y PIN</h2>
       <div class="form-grid">
-        <div class="spec-item">
-          <div class="spec-key">Exportar respaldo completo</div>
+        <div class="spec-item" style="border-color:var(--ps-cro); background:#f2f7ff;">
+          <div class="spec-key" style="color:var(--ps-cro);">🚀 Sincronizar con GitHub (Recomendado)</div>
           <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
-            Descarga tu <code>games.json</code> actualizado con todos tus cambios, estados, precios CLP y URLs de carátulas.
+            Descarga tu <code>games.js</code> actualizado con todas tus carátulas, juegos completados, intercambiables y precios. Súbelo reemplazando <code>data/games.js</code> en tu repositorio de GitHub para ver todo actualizado en tu celular y cualquier PC.
           </p>
-          <button class="btn-ps btn-ps-primary" id="btn-export-json">⬇ Descargar games.json</button>
+          <button class="btn-ps btn-ps-primary" id="btn-export-js">⬇ Descargar games.js (para GitHub)</button>
         </div>
 
         <div class="spec-item">
-          <div class="spec-key">Importar respaldo JSON</div>
+          <div class="spec-key">Exportar respaldo JSON</div>
           <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
-            Restaura tu colección desde un archivo <code>games.json</code> guardado previamente.
+            Descarga una copia de seguridad en formato <code>games.json</code> estándar.
           </p>
-          <input type="file" id="import-json-file" accept=".json" class="ps-input" style="margin-bottom:8px;" />
+          <button class="btn-ps" id="btn-export-json">⬇ Descargar games.json</button>
+        </div>
+
+        <div class="spec-item">
+          <div class="spec-key">Importar respaldo (JSON o games.js)</div>
+          <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
+            Restaura tu colección desde un archivo <code>games.json</code> o <code>games.js</code> guardado previamente.
+          </p>
+          <input type="file" id="import-json-file" accept=".json,.js" class="ps-input" style="margin-bottom:8px;" />
           <button class="btn-ps" id="btn-import-json">⬆ Importar archivo</button>
         </div>
 
@@ -1136,16 +1389,29 @@
         </div>
 
         <div class="spec-item">
-          <div class="spec-key">Restaurar catálogo original del Excel</div>
+          <div class="spec-key">Cargar versión publicada en GitHub</div>
           <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
-            Borra los cambios locales y vuelve a los 320 juegos originales generados desde tu Excel.
+            Descarta la caché local del navegador y recarga los datos directamente desde el archivo <code>data/games.js</code> publicado en tu repositorio.
           </p>
-          <button class="btn-ps btn-ps-danger" id="btn-reset-original">↺ Restaurar original</button>
+          <button class="btn-ps btn-ps-danger" id="btn-reset-original">↺ Recargar desde data/games.js</button>
         </div>
       </div>
     `;
 
+    $('#btn-export-js').addEventListener('click', () => {
+      playSfx('select');
+      const content = `// Actualizado desde PS1 Game Vault (${new Date().toLocaleDateString('es-CL')})\nwindow.INITIAL_GAMES = ${JSON.stringify(state.games, null, 2)};\n`;
+      const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'games.js';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('games.js descargado — súbelo a data/games.js en GitHub');
+    });
+
     $('#btn-export-json').addEventListener('click', () => {
+      playSfx('select');
       const blob = new Blob([JSON.stringify(state.games, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1157,18 +1423,24 @@
 
     $('#btn-import-json').addEventListener('click', () => {
       const file = $('#import-json-file').files[0];
-      if (!file) return toast('Selecciona un archivo .json primero.');
+      if (!file) return toast('Selecciona un archivo .json o .js primero.');
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
+          let raw = String(reader.result || '').trim();
+          // Permitir importar también un games.js exportado
+          if (raw.includes('window.INITIAL_GAMES')) {
+            raw = raw.replace(/^[\s\S]*?window\.INITIAL_GAMES\s*=\s*/, '').replace(/;\s*$/, '');
+          }
+          const parsed = JSON.parse(raw);
           if (!Array.isArray(parsed)) throw new Error('Formato inválido');
           state.games = parsed;
           saveGames();
+          playSfx('select');
           toast(`¡Importados ${parsed.length} juegos correctamente!`);
           location.hash = '#/';
         } catch (err) {
-          toast('Error: el archivo JSON no es válido.');
+          toast('Error: el archivo no tiene un formato JSON/JS válido.');
         }
       };
       reader.readAsText(file);
@@ -1179,14 +1451,16 @@
       if (np.length < 4) return toast('El PIN debe tener al menos 4 dígitos.');
       localStorage.setItem(PIN_KEY, np);
       $('#new-pin-input').value = '';
+      playSfx('select');
       toast('PIN actualizado correctamente');
     });
 
     $('#btn-reset-original').addEventListener('click', () => {
-      if (confirm('¿Seguro que deseas descartar los cambios locales y restaurar los 320 juegos originales?')) {
+      if (confirm('¿Seguro que deseas reemplazar los datos locales por los de data/games.js?')) {
+        playSfx('back');
         state.games = JSON.parse(JSON.stringify(window.INITIAL_GAMES || []));
         saveGames();
-        toast('Catálogo original restaurado');
+        toast('Catálogo recargado desde data/games.js');
         location.hash = '#/';
       }
     });
@@ -1230,7 +1504,17 @@
     }
   }
 
+  function updateSfxUI() {
+    const btn = $('#btn-sfx');
+    const label = $('#sfx-label');
+    if (!btn || !label) return;
+    btn.classList.toggle('active', state.sfxEnabled);
+    btn.setAttribute('aria-pressed', String(state.sfxEnabled));
+    label.textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF';
+  }
+
   function openPinModal() {
+    playSfx('tick');
     $('#pin-error').classList.add('hidden');
     $('#pin-input').value = '';
     $('#pin-modal').classList.remove('hidden');
@@ -1250,6 +1534,9 @@
       const slug = decodeURIComponent(hash.replace('#/juego/', ''));
       renderGameDetail(slug);
       window.scrollTo({ top: 0 });
+    } else if (hash.startsWith('#/intercambiables')) {
+      renderTradables();
+      window.scrollTo({ top: 0 });
     } else if (hash.startsWith('#/admin/editar/')) {
       state.editingId = decodeURIComponent(hash.replace('#/admin/editar/', ''));
       state.adminTab = 'form';
@@ -1266,7 +1553,11 @@
   // Inicialización
   function init() {
     loadGames();
+    state.sfxEnabled = localStorage.getItem(SFX_KEY) === '1';
+    state.viewMode = localStorage.getItem(VIEW_KEY) === 'shelf' ? 'shelf' : 'grid';
+
     updatePrivateUI();
+    updateSfxUI();
     updateFooterStatus();
 
     // CRT preferencia
@@ -1282,10 +1573,20 @@
       $('#btn-crt').classList.toggle('active', active);
       $('#btn-crt').setAttribute('aria-pressed', String(active));
       localStorage.setItem(CRT_KEY, active ? '1' : '0');
+      playSfx('tick');
+    });
+
+    $('#btn-sfx').addEventListener('click', () => {
+      state.sfxEnabled = !state.sfxEnabled;
+      localStorage.setItem(SFX_KEY, state.sfxEnabled ? '1' : '0');
+      updateSfxUI();
+      if (state.sfxEnabled) playSfx('select');
+      toast(state.sfxEnabled ? 'Sonidos PS1 activados' : 'Sonidos PS1 desactivados');
     });
 
     $('#btn-private-toggle').addEventListener('click', () => {
       if (state.privateMode) {
+        playSfx('back');
         state.privateMode = false;
         updatePrivateUI();
         toast('Modo Privado bloqueado');
@@ -1296,14 +1597,15 @@
     });
 
     $('#btn-admin-nav').addEventListener('click', () => {
+      playSfx('select');
       state.editingId = null;
       location.hash = '#/admin';
     });
 
-    $('#pin-modal-close').addEventListener('click', closePinModal);
-    $('#pin-cancel').addEventListener('click', closePinModal);
+    $('#pin-modal-close').addEventListener('click', () => { playSfx('back'); closePinModal(); });
+    $('#pin-cancel').addEventListener('click', () => { playSfx('back'); closePinModal(); });
     $('#pin-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'pin-modal') closePinModal();
+      if (e.target.id === 'pin-modal') { playSfx('back'); closePinModal(); }
     });
 
     $('#pin-form').addEventListener('submit', (e) => {
@@ -1312,9 +1614,11 @@
         state.privateMode = true;
         closePinModal();
         updatePrivateUI();
+        playSfx('select');
         toast('🔓 Modo Privado desbloqueado');
         route();
       } else {
+        playSfx('back');
         $('#pin-error').classList.remove('hidden');
         $('#pin-input').select();
       }
@@ -1324,8 +1628,10 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!$('#pin-modal').classList.contains('hidden')) {
+          playSfx('back');
           closePinModal();
         } else if (location.hash && location.hash !== '#/') {
+          playSfx('back');
           location.hash = '#/';
         }
       }
