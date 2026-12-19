@@ -29,6 +29,10 @@
       </a>
 
       <nav class="topbar-actions" aria-label="Acciones principales">
+        <a href="#/sagas" id="btn-sagas-nav" class="btn-ps" title="Explorar agrupación por sagas especiales">
+          <span class="g-tri">★</span> Sagas
+        </a>
+
         <a href="#/intercambiables" id="btn-trade-nav" class="btn-ps" title="Ver vitrina pública de juegos intercambiables">
           <span class="g-squ">⇄</span> Intercambiables
         </a>
@@ -90,6 +94,17 @@
           <button type="submit" class="btn-ps btn-ps-primary">Desbloquear</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Lightbox para capturas de pantalla -->
+  <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Visor de capturas">
+    <div class="lightbox-box">
+      <button class="lightbox-close" id="lightbox-close" aria-label="Cerrar visor">✕</button>
+      <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Captura anterior">‹</button>
+      <img id="lightbox-img" src="" alt="Captura ampliada" />
+      <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Captura siguiente">›</button>
+      <div class="lightbox-caption mono" id="lightbox-caption"></div>
     </div>
   </div>
 
