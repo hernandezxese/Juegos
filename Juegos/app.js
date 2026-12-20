@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'ps1_vault_games_v1';
+  const CONSOLES_STORAGE_KEY = 'ps1_vault_consoles_v1';
   const PIN_KEY = 'ps1_vault_pin_v1';
   const RAWG_KEY = 'ps1_vault_rawg_key_v1';
   const CRT_KEY = 'ps1_vault_crt_v1';
@@ -9,7 +10,9 @@
   const VIEW_KEY = 'ps1_vault_view_v1';
   const PAGE_SIZE = 48;
 
-  const CONSOLES_ORDER = ['PS1', 'PS2', 'PS3', 'PS4', 'PS5', 'Switch', 'Switch 2', 'SNES', 'NES', 'GBA'];
+  const CONSOLES_ORDER = ['PS1', 'PS2', 'PSP', 'PS3', 'PS4', 'PS5', 'Switch', 'Switch 2', 'SNES', 'NES', 'GBA'];
+  const GAME_STATUSES = ['Pendiente', 'Jugando', 'Completado', 'Abandonado'];
+
   const ESTADOS_FISICOS = [
     'Completo / Estándar',
     'Sellado',
@@ -41,26 +44,204 @@
     'Multijugador Online'
   ];
 
+  // 25 Sagas Especiales (11 principales + 14 detectadas en la colección)
   const SPECIAL_SAGAS = [
     { name: 'Metal Gear', slug: 'metal-gear', color: '#3b4a59' },
-    { name: 'Dragon Ball', slug: 'dragon-ball', color: '#e67e22' },
-    { name: 'Final Fantasy', slug: 'final-fantasy', color: '#2980b9' },
     { name: 'Lucha Libre', slug: 'lucha-libre', color: '#c0392b' },
-    { name: 'Mortal Kombat', slug: 'mortal-kombat', color: '#8e2424' },
-    { name: 'Street Fighter', slug: 'street-fighter', color: '#d35400' },
-    { name: 'Resident Evil', slug: 'resident-evil', color: '#7f1d1d' },
-    { name: 'Pokémon', slug: 'pokemon', color: '#d4a017' },
     { name: 'Mario Bros', slug: 'mario-bros', color: '#e52521' },
+    { name: 'Pokémon', slug: 'pokemon', color: '#d4a017' },
+    { name: 'Marvel & Spider-Man', slug: 'marvel-spider-man', color: '#c81d25' },
+    { name: 'Need for Speed', slug: 'need-for-speed', color: '#1b6ca8' },
+    { name: 'Dragon Ball', slug: 'dragon-ball', color: '#e67e22' },
+    { name: 'Mortal Kombat', slug: 'mortal-kombat', color: '#8e2424' },
+    { name: 'Star Wars', slug: 'star-wars', color: '#2b3a4a' },
+    { name: 'Final Fantasy', slug: 'final-fantasy', color: '#2980b9' },
+    { name: 'Street Fighter', slug: 'street-fighter', color: '#d35400' },
+    { name: 'Disney', slug: 'disney', color: '#2e6bd6' },
+    { name: 'Resident Evil', slug: 'resident-evil', color: '#7f1d1d' },
+    { name: 'Crash Bandicoot', slug: 'crash-bandicoot', color: '#d96b1f' },
+    { name: 'Grand Theft Auto', slug: 'grand-theft-auto', color: '#2e7d32' },
+    { name: 'Donkey Kong', slug: 'donkey-kong', color: '#8b4513' },
+    { name: 'Naruto', slug: 'naruto', color: '#e67300' },
+    { name: 'El Señor de los Anillos', slug: 'lord-of-the-rings', color: '#7a5c1d' },
+    { name: 'Pac-Man', slug: 'pac-man', color: '#c99700' },
     { name: 'Zelda', slug: 'zelda', color: '#1b7a46' },
-    { name: 'Metroid', slug: 'metroid', color: '#6b3fa0' }
+    { name: 'Metroid', slug: 'metroid', color: '#6b3fa0' },
+    { name: 'Gran Turismo', slug: 'gran-turismo', color: '#1a4f9c' },
+    { name: 'Death Stranding', slug: 'death-stranding', color: '#455a64' },
+    { name: 'Tortugas Ninja', slug: 'tmnt', color: '#2d8a4e' },
+    { name: 'Batman', slug: 'batman', color: '#2c303a' }
   ];
 
-  // =========================================================
+  // Consolas físicas iniciales del coleccionista (editables en Modo Privado)
+  const DEFAULT_CONSOLES = [
+    {
+      id: 'hw-nes',
+      nombre: 'Nintendo Entertainment System (NES)',
+      plataforma: 'NES',
+      variante: 'Front-Loader (NES-001)',
+      modeloRevision: 'NES-001 NTSC-U',
+      color: 'Gris clásico / Negro',
+      anio: 1985,
+      diferenciador: 'Carga frontal (tapa abatible) vs Top-Loader (NES-101). Salida AV RCA lateral + RF.',
+      almacenamientoMods: 'Original (sin mods)',
+      cajaEstado: 'Suelta / Buen estado',
+      accesorios: 'Controles originales, cables AV y transformador',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-snes',
+      nombre: 'Super Nintendo (SNES)',
+      plataforma: 'SNES',
+      variante: 'Modelo Original NTSC-U (SNS-001)',
+      modeloRevision: 'SNS-001 (SHVC / 1CHIP)',
+      color: 'Gris con botones morados',
+      anio: 1991,
+      diferenciador: 'Carcasa cuadrada americana con botón Eject y salida RGB/S-Video nativa (a diferencia del SNES Jr.).',
+      almacenamientoMods: 'Original',
+      cajaEstado: 'Suelta / Buen estado',
+      accesorios: 'Controles SNES, fuente y cable AV',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-ps1',
+      nombre: 'PlayStation 1 (PS1 Fat)',
+      plataforma: 'PS1',
+      variante: 'PS1 Grande / Original (Fat)',
+      modeloRevision: 'SCPH-1001 / 5501 / 7501',
+      color: 'Gris PlayStation clásico',
+      anio: 1995,
+      diferenciador: 'Modelo grande original (vs PSone Slim). Con puerto Parallel I/O trasero y botón Reset independiente.',
+      almacenamientoMods: 'Memory Card PS1',
+      cajaEstado: 'Suelta / Buen estado',
+      accesorios: 'Control DualShock / Digital, Memory Card, cables',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-ps2',
+      nombre: 'PlayStation 2 (PS2)',
+      plataforma: 'PS2',
+      variante: 'Fat / Slim (editable)',
+      modeloRevision: 'SCPH-39001 / 50001 / 70001 / 90001',
+      color: 'Negro Charcoal',
+      anio: 2000,
+      diferenciador: 'Fat incluye bahía de expansión HDD 3.5"; Slim reduce grosor con puerto Ethernet integrado y fuente externa/interna según serie.',
+      almacenamientoMods: 'Memory Card 8MB',
+      cajaEstado: 'Buen estado',
+      accesorios: 'DualShock 2, Memory Card, cable AV/Componente',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-psp',
+      nombre: 'PlayStation Portable (PSP)',
+      plataforma: 'PSP',
+      variante: 'PSP-3000 (Slim & Lite)',
+      modeloRevision: 'PSP-3000 / 3001',
+      color: 'Piano Black',
+      anio: 2008,
+      diferenciador: 'Pantalla LCD mejorada con mayor gama de color y micrófono integrado (vs PSP-1000 Fat más gruesa y PSP-2000).',
+      almacenamientoMods: 'Adaptador Memory Stick / MicroSD',
+      cajaEstado: 'Buen estado',
+      accesorios: 'Cargador, funda protectora',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-ps3',
+      nombre: 'PlayStation 3 (PS3)',
+      plataforma: 'PS3',
+      variante: 'Fat / Slim / Super Slim (editable)',
+      modeloRevision: 'CECH-2001 / 2501 / 4001',
+      color: 'Negro',
+      anio: 2009,
+      diferenciador: 'Fat (primeros modelos con retrocompatibilidad PS2 por hardware y 4 USB), Slim (lector slot-in silencioso) o Super Slim (tapa deslizable).',
+      almacenamientoMods: 'Disco interno HDD/SSD',
+      cajaEstado: 'Buen estado',
+      accesorios: 'DualShock 3, cable HDMI',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-ps4',
+      nombre: 'PlayStation 4 (PS4)',
+      plataforma: 'PS4',
+      variante: 'Fat / Slim / Pro (editable)',
+      modeloRevision: 'CUH-1215 / CUH-2215 / CUH-7215',
+      color: 'Jet Black',
+      anio: 2016,
+      diferenciador: 'Fat (carcasa angular con barra LED), Slim (más compacta y eficiente) o Pro (GPU 4K y 3 puertos USB).',
+      almacenamientoMods: 'HDD/SSD interno 500GB / 1TB',
+      cajaEstado: 'Buen estado',
+      accesorios: 'DualShock 4, cables originales',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-switch',
+      nombre: 'Nintendo Switch',
+      plataforma: 'Switch',
+      variante: 'Estándar (V1 / V2) / OLED (editable)',
+      modeloRevision: 'HAC-001 / HAC-001(-01) / HEG-001',
+      color: 'Neon / Gris',
+      anio: 2017,
+      diferenciador: 'V1 (batería estándar), V2 (chip Mariko con mayor autonomía) u OLED (pantalla 7", dock con Ethernet y 64GB).',
+      almacenamientoMods: 'MicroSD expandible',
+      cajaEstado: 'Completa con Dock',
+      accesorios: 'Dock, Joy-Con, Grip, cargador original',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-ps5',
+      nombre: 'PlayStation 5 (PS5)',
+      plataforma: 'PS5',
+      variante: 'Estándar con Lector (Fat / Slim)',
+      modeloRevision: 'CFI-1215A / CFI-2015A',
+      color: 'Blanco / Negro',
+      anio: 2020,
+      diferenciador: 'Versión con lector Blu-ray Ultra HD 4K y ranura de expansión interna M.2 NVMe PCIe Gen 4.0.',
+      almacenamientoMods: 'SSD interno + Expansión M.2 NVMe',
+      cajaEstado: 'Completa en caja',
+      accesorios: 'DualSense, base, cable HDMI 2.1',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    },
+    {
+      id: 'hw-switch2',
+      nombre: 'Nintendo Switch 2',
+      plataforma: 'Switch 2',
+      variante: 'Edición Estándar 256GB',
+      modeloRevision: 'BEE-001',
+      color: 'Negro mate con acentos',
+      anio: 2026,
+      diferenciador: '256 GB de almacenamiento interno, Joy-Con 2 magnéticos, pantalla más grande y retrocompatibilidad con catálogo Switch.',
+      almacenamientoMods: '256 GB internos + MicroSD Express',
+      cajaEstado: 'Completa en caja',
+      accesorios: 'Dock 4K, Joy-Con 2, cargador',
+      notas: '',
+      foto: '',
+      valorCompraCLP: null
+    }
+  ];
+
   // ICONOS SVG MINIMALISTAS POR CONSOLA
-  // =========================================================
   const CONSOLE_ICONS = {
     'PS1': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v3M12 18v3"/></svg>`,
     'PS2': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+    'PSP': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="6.5" width="20.4" height="11" rx="5.5"/><rect x="7" y="8.8" width="10" height="6.4" rx="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="19.2" cy="12" r="1"/></svg>`,
     'PS3': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18C5 10 8 5 12 5s7 5 7 13H5z"/><line x1="8" y1="14" x2="16" y2="14"/></svg>`,
     'PS4': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6,5 20,5 18,19 4,19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
     'PS5': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4c1 5 1 11 0 16h10c-1-5-1-11 0-16l-5 2-5-2z"/><line x1="12" y1="6" x2="12" y2="20"/></svg>`,
@@ -79,10 +260,13 @@
   // Estado global
   const state = {
     games: [],
+    consoles: [],
     privateMode: false,
     sfxEnabled: false,
-    viewMode: 'grid', // 'grid' | 'shelf'
+    viewMode: 'grid',
     page: 1,
+    rouletteGameId: null,
+    editingConsoleId: null,
     filters: {
       q: '',
       consola: 'ALL',
@@ -110,9 +294,7 @@
     }
   };
 
-  // =========================================================
-  // SONIDOS SUTILES ESTILO BIOS / MEMORY CARD PS1 (Web Audio)
-  // =========================================================
+  // SONIDOS SUTILES PS1 (Web Audio)
   let audioCtx = null;
   function playSfx(type = 'tick') {
     if (!state.sfxEnabled) return;
@@ -152,9 +334,7 @@
         osc.start(now);
         osc.stop(now + 0.045);
       }
-    } catch (_) {
-      // Ignorar si el navegador bloquea audio
-    }
+    } catch (_) {}
   }
 
   // Utilidades
@@ -213,7 +393,7 @@
   }
 
   // =========================================================
-  // DETECCIÓN AUTOMÁTICA DE SAGAS, IDIOMA Y JUGADORES (NO DESTRUCTIVA)
+  // DETECCIÓN DE 25 SAGAS, IDIOMA Y JUGADORES (NO DESTRUCTIVA)
   // =========================================================
   function detectSaga(g) {
     const t = `${g.titulo || ''} ${g.tituloOriginalExcel || ''}`.toLowerCase();
@@ -229,6 +409,21 @@
     if (t.includes('mario') || t.includes('yoshi')) return 'Mario Bros';
     if (t.includes('zelda') || t.includes('tloz')) return 'Zelda';
     if (t.includes('metroid')) return 'Metroid';
+    // 14 sagas adicionales identificadas en tu colección
+    if (t.includes('need for speed')) return 'Need for Speed';
+    if (t.includes('star wars')) return 'Star Wars';
+    if (['spider-man', 'spiderman', 'x-men', 'marvel', 'deadpool'].some(k => t.includes(k))) return 'Marvel & Spider-Man';
+    if (['disney', 'goof troop', 'mickey mania', 'kingdom hearts'].some(k => t.includes(k))) return 'Disney';
+    if (t.includes('crash ')) return 'Crash Bandicoot';
+    if (t.includes('grand theft auto') || t.includes('gta ')) return 'Grand Theft Auto';
+    if (t.includes('donkey kong')) return 'Donkey Kong';
+    if (t.includes('naruto')) return 'Naruto';
+    if (t.includes('lord of the rings') || t.includes('middle-earth')) return 'El Señor de los Anillos';
+    if (t.includes('pac-man') || t.includes('pac-attack') || t.includes('pacman')) return 'Pac-Man';
+    if (t.includes('gran turismo')) return 'Gran Turismo';
+    if (t.includes('death stranding')) return 'Death Stranding';
+    if (t.includes('ninja turtles') || t.includes('tmnt')) return 'Tortugas Ninja';
+    if (t.includes('batman')) return 'Batman';
     return '';
   }
 
@@ -264,9 +459,7 @@
     if (typeof g.valoracion !== 'number' || Number.isNaN(g.valoracion)) g.valoracion = 0;
     if (typeof g.resena !== 'string') g.resena = '';
     if (!Array.isArray(g.capturas)) g.capturas = [];
-    if (g.saga === undefined || g.saga === null || g.saga === '') {
-      g.saga = detectSaga(g);
-    }
+    if (!g.saga) g.saga = detectSaga(g);
     return g;
   }
 
@@ -276,54 +469,78 @@
     return `<span class="card-stars" title="Valoración: ${r}/5">${'★'.repeat(r)}<span class="star-empty">${'★'.repeat(5 - r)}</span></span>`;
   }
 
-  // Persistencia
-  function loadGames() {
-    let loaded = null;
+  // Persistencia de juegos y consolas
+  function loadData() {
+    let loadedGames = null;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          loaded = parsed;
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) loadedGames = parsed;
       }
-    } catch (e) {
-      console.warn('Error leyendo localStorage:', e);
+    } catch (_) {}
+    if (!loadedGames) {
+      loadedGames = JSON.parse(JSON.stringify(window.INITIAL_GAMES || []));
     }
-    if (!loaded) {
-      loaded = JSON.parse(JSON.stringify(window.INITIAL_GAMES || []));
+    state.games = loadedGames.map(hydrateGame);
+
+    let loadedConsoles = null;
+    try {
+      const savedC = localStorage.getItem(CONSOLES_STORAGE_KEY);
+      if (savedC) {
+        const parsedC = JSON.parse(savedC);
+        if (Array.isArray(parsedC) && parsedC.length > 0) loadedConsoles = parsedC;
+      }
+    } catch (_) {}
+    if (!loadedConsoles) {
+      loadedConsoles = JSON.parse(JSON.stringify(window.INITIAL_CONSOLES || DEFAULT_CONSOLES));
     }
-    state.games = loaded.map(hydrateGame);
+    state.consoles = loadedConsoles;
+
     saveGames();
+    saveConsoles();
   }
 
   function saveGames() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.games));
-    } catch (e) {
+    } catch (_) {
       toast('Aviso: espacio de LocalStorage lleno. Exporta un respaldo games.js.');
     }
     updateFooterStatus();
   }
 
-  function getPin() {
-    return localStorage.getItem(PIN_KEY) || '1994';
+  function saveConsoles() {
+    try {
+      localStorage.setItem(CONSOLES_STORAGE_KEY, JSON.stringify(state.consoles));
+    } catch (_) {}
+    updateFooterStatus();
   }
 
-  function getRawgKey() {
-    return localStorage.getItem(RAWG_KEY) || '';
-  }
+  function getPin() { return localStorage.getItem(PIN_KEY) || '1994'; }
+  function getRawgKey() { return localStorage.getItem(RAWG_KEY) || ''; }
 
   function updateFooterStatus() {
     const el = $('#footer-status');
     if (el) {
       const covers = state.games.filter(g => g.caratula).length;
       const shots = state.games.filter(g => Array.isArray(g.capturas) && g.capturas.length > 0).length;
-      el.textContent = `SLOT 1 // ${state.games.length} TÍTULOS · ${covers} CARÁTULAS · ${shots} CON CAPTURAS`;
+      el.textContent = `SLOT 1 // ${state.games.length} JUEGOS · ${state.consoles.length} CONSOLAS · ${covers} CARÁTULAS · ${shots} CAPTURAS`;
     }
   }
 
-  // Filtrado y ordenamiento
+  function updateActiveNav(hash) {
+    ['#nav-home', '#nav-catalogo', '#nav-consolas', '#nav-sagas', '#nav-trade'].forEach(id => {
+      $(id)?.classList.remove('nav-active');
+    });
+    if (hash.startsWith('#/catalogo') || hash.startsWith('#/juego/')) $('#nav-catalogo')?.classList.add('nav-active');
+    else if (hash.startsWith('#/consolas')) $('#nav-consolas')?.classList.add('nav-active');
+    else if (hash.startsWith('#/sagas')) $('#nav-sagas')?.classList.add('nav-active');
+    else if (hash.startsWith('#/intercambiables')) $('#nav-trade')?.classList.add('nav-active');
+    else if (!hash.startsWith('#/admin')) $('#nav-home')?.classList.add('nav-active');
+  }
+
+  // Filtrado y ordenamiento del catálogo
   function getFilteredGames() {
     const f = state.filters;
     const q = f.q.trim().toLowerCase();
@@ -353,18 +570,8 @@
 
       if (q) {
         const hay = [
-          g.titulo,
-          g.tituloOriginalExcel,
-          g.consola,
-          g.saga,
-          g.desarrollador,
-          g.genero,
-          g.detalle,
-          g.edicion,
-          g.region,
-          g.idioma,
-          g.jugadores,
-          g.resena
+          g.titulo, g.tituloOriginalExcel, g.consola, g.saga, g.desarrollador,
+          g.genero, g.detalle, g.edicion, g.region, g.idioma, g.jugadores, g.resena
         ].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -393,27 +600,8 @@
     return list;
   }
 
-  // Render helper: Carátula o Placeholder estilizado
-  function renderCoverMarkup(g, showBadges = true) {
-    const badgesTop = showBadges ? `
-      <div class="cover-badges-top">
-        <span class="badge badge-console">${renderConsoleIcon(g.consola)} ${esc(g.consola)}</span>
-        <span class="badge badge-region">${esc(g.region)}</span>
-      </div>` : '';
-
-    const bottomTags = [];
-    if (g.formatoEspecial === 'Repro' || g.estadoFisico === 'Repro') bottomTags.push('<span class="badge badge-repro">Repro</span>');
-    if (g.formatoEspecial === 'Solo CD' || g.estadoFisico === 'Solo CD') bottomTags.push('<span class="badge badge-solocd">Solo CD</span>');
-    if (g.estadoFisico === 'Sellado') bottomTags.push('<span class="badge badge-sellado">Sellado</span>');
-    if (g.esEdicionEspecial && g.edicion) bottomTags.push(`<span class="badge badge-special">${esc(g.edicion)}</span>`);
-    if (g.intercambiable) bottomTags.push('<span class="badge badge-trade">Intercambiable</span>');
-    if (g.estadoJuego === 'Completado') bottomTags.push('<span class="badge badge-done">✓ Completado</span>');
-    else if (g.estadoJuego === 'Jugando') bottomTags.push('<span class="badge badge-playing">▶ Jugando</span>');
-
-    const badgesBottom = (showBadges && bottomTags.length)
-      ? `<div class="cover-badges-bottom">${bottomTags.slice(0, 3).join('')}</div>`
-      : '';
-
+  // Render carátula (dentro de .cover-stage uniforme en cards, o directa en detalle)
+  function renderCoverBoxInner(g) {
     const imgOrPh = g.caratula
       ? `<img src="${esc(g.caratula)}" alt="Carátula de ${esc(g.titulo)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
          <div class="cover-placeholder" style="display:none">
@@ -432,11 +620,34 @@
            <div class="cover-ph-title">${esc(g.titulo)}</div>
            <div class="cover-ph-footer">${esc(g.desarrollador || g.genero || '')}</div>
          </div>`;
+    return `<div class="cover-box ${consoleClass(g.consola)}">${imgOrPh}</div>`;
+  }
+
+  function renderCoverStage(g) {
+    const badgesTop = `
+      <div class="cover-badges-top">
+        <span class="badge badge-console ${consoleClass(g.consola)}">${renderConsoleIcon(g.consola)} ${esc(g.consola)}</span>
+        <span class="badge badge-region">${esc(g.region)}</span>
+      </div>`;
+
+    const bottomTags = [];
+    if (g.formatoEspecial === 'Repro' || g.estadoFisico === 'Repro') bottomTags.push('<span class="badge badge-repro">Repro</span>');
+    if (g.formatoEspecial === 'Solo CD' || g.estadoFisico === 'Solo CD') bottomTags.push('<span class="badge badge-solocd">Solo CD</span>');
+    if (g.estadoFisico === 'Sellado') bottomTags.push('<span class="badge badge-sellado">Sellado</span>');
+    if (g.esEdicionEspecial && g.edicion) bottomTags.push(`<span class="badge badge-special">${esc(g.edicion)}</span>`);
+    if (g.intercambiable) bottomTags.push('<span class="badge badge-trade">Intercambio</span>');
+    if (g.estadoJuego === 'Completado') bottomTags.push('<span class="badge badge-done">✓ Completado</span>');
+    else if (g.estadoJuego === 'Jugando') bottomTags.push('<span class="badge badge-playing">▶ Jugando</span>');
+    else if (g.estadoJuego === 'Abandonado') bottomTags.push('<span class="badge badge-dropped">✕ Abandonado</span>');
+
+    const badgesBottom = bottomTags.length
+      ? `<div class="cover-badges-bottom">${bottomTags.slice(0, 2).join('')}</div>`
+      : '';
 
     return `
-      <div class="cover-box ${consoleClass(g.consola)}">
-        ${imgOrPh}
+      <div class="cover-stage">
         ${badgesTop}
+        ${renderCoverBoxInner(g)}
         ${badgesBottom}
       </div>
     `;
@@ -445,9 +656,9 @@
   function renderGameCard(g, showPrivatePrice = true) {
     return `
       <article class="game-card" data-slug="${esc(g.slug)}" tabindex="0" role="button" aria-label="Ver ${esc(g.titulo)}">
-        ${renderCoverMarkup(g, true)}
+        ${renderCoverStage(g)}
         <div class="card-body">
-          <h3 class="card-title">${esc(g.titulo)}</h3>
+          <h3 class="card-title" title="${esc(g.titulo)}">${esc(g.titulo)}</h3>
           <div class="card-meta">
             <span>${g.anio || '—'} · ${esc(g.jugadores || '')}</span>
             ${renderStarsInline(g.valoracion)}
@@ -464,52 +675,322 @@
   }
 
   // =========================================================
-  // VISTA 1: DASHBOARD + GALERÍA / ESTANTERÍA
+  // VISTA 1: HOME DINÁMICO CON WIDGETS (#/)
   // =========================================================
+  function pickRandomGame() {
+    const pool = state.games.filter(g => g.estadoJuego === 'Pendiente');
+    const source = pool.length ? pool : state.games;
+    if (!source.length) return null;
+    const picked = source[Math.floor(Math.random() * source.length)];
+    state.rouletteGameId = picked.id;
+    return picked;
+  }
+
   function renderHome() {
     const app = $('#app');
     const total = state.games.length;
     const completed = state.games.filter(g => g.estadoJuego === 'Completado').length;
-    const playing = state.games.filter(g => g.estadoJuego === 'Jugando').length;
-    const pending = total - completed - playing;
+    const playingList = state.games.filter(g => g.estadoJuego === 'Jugando');
+    const dropped = state.games.filter(g => g.estadoJuego === 'Abandonado').length;
+    const pending = total - completed - playingList.length - dropped;
     const tradable = state.games.filter(g => g.intercambiable).length;
-    const specials = state.games.filter(g => g.esEdicionEspecial).length;
-    const sealed = state.games.filter(g => g.estadoFisico === 'Sellado').length;
+    const ratedList = state.games.filter(g => g.valoracion > 0).sort((a, b) => b.valoracion - a.valoracion || a.titulo.localeCompare(b.titulo, 'es'));
 
     const pctDone = total ? Math.round((completed / total) * 100) : 0;
-    const pctPlay = total ? Math.round((playing / total) * 100) : 0;
+    const pctPlay = total ? Math.round((playingList.length / total) * 100) : 0;
+    const pctDrop = total ? Math.round((dropped / total) * 100) : 0;
 
-    // Finanzas (solo Modo Privado)
+    // Juego de la ruleta
+    let rouletteGame = state.games.find(g => g.id === state.rouletteGameId);
+    if (!rouletteGame) rouletteGame = pickRandomGame();
+
+    // Finanzas privadas
     let financeHTML = '';
     if (state.privateMode) {
       const withBuy = state.games.filter(g => typeof g.valorCompraCLP === 'number' && !Number.isNaN(g.valorCompraCLP));
       const totalBuy = withBuy.reduce((s, g) => s + g.valorCompraCLP, 0);
       const withCurr = state.games.filter(g => typeof g.valorActualCLP === 'number' && !Number.isNaN(g.valorActualCLP));
       const totalCurr = withCurr.reduce((s, g) => s + g.valorActualCLP, 0);
-      const avgBuy = withBuy.length ? Math.round(totalBuy / withBuy.length) : 0;
+      const consolesBuy = state.consoles.reduce((s, c) => s + (typeof c.valorCompraCLP === 'number' ? c.valorCompraCLP : 0), 0);
 
       financeHTML = `
         <div class="dash-grid" style="margin-top:12px;">
           <div class="stat-card private-card">
-            <span class="stat-label">🔓 Inversión Registrada (CLP)</span>
+            <span class="stat-label">🔓 Inversión Juegos (CLP)</span>
             <span class="stat-value">${formatCLP(totalBuy)}</span>
-            <span class="stat-sub">${withBuy.length} de ${total} juegos con precio</span>
+            <span class="stat-sub">${withBuy.length} de ${total} con precio</span>
           </div>
           <div class="stat-card private-card">
             <span class="stat-label">Valor Actual Aprox. (CLP)</span>
-            <span class="stat-value">${withCurr.length ? formatCLP(totalCurr) : 'Sin datos'}</span>
+            <span class="stat-value">${withCurr.length ? formatCLP(totalCurr) : 'Sin tasar'}</span>
             <span class="stat-sub">${withCurr.length} juegos tasados</span>
           </div>
           <div class="stat-card private-card">
-            <span class="stat-label">Promedio por Juego</span>
-            <span class="stat-value">${formatCLP(avgBuy)}</span>
-            <span class="stat-sub">Sobre juegos con valor de compra</span>
+            <span class="stat-label">Inversión Consolas (CLP)</span>
+            <span class="stat-value">${consolesBuy ? formatCLP(consolesBuy) : 'Sin registrar'}</span>
+            <span class="stat-sub">${state.consoles.length} consolas registradas</span>
           </div>
         </div>
       `;
     }
 
-    // Contadores por consola con iconos SVG
+    // Distribución por consola
+    const consoleCounts = {};
+    state.games.forEach(g => { consoleCounts[g.consola] = (consoleCounts[g.consola] || 0) + 1; });
+    const sortedConsoles = Object.entries(consoleCounts).sort((a, b) => b[1] - a[1]);
+    const maxCount = sortedConsoles.length ? sortedConsoles[0][1] : 1;
+
+    const barsHTML = sortedConsoles.map(([c, count]) => {
+      const w = Math.max(6, Math.round((count / maxCount) * 100));
+      return `
+        <div class="bar-row ${consoleClass(c)}" data-jump-console="${esc(c)}" role="button" tabindex="0" title="Ver juegos de ${esc(c)}">
+          <div class="bar-label">${renderConsoleIcon(c)} <span>${esc(c)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
+          <div class="bar-val">${count}</div>
+        </div>
+      `;
+    }).join('');
+
+    // Top 8 sagas con más juegos
+    const topSagas = SPECIAL_SAGAS
+      .map(s => {
+        const list = state.games.filter(g => g.saga === s.name);
+        const done = list.filter(g => g.estadoJuego === 'Completado').length;
+        return { ...s, count: list.length, done, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+      })
+      .filter(s => s.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const topSagasHTML = topSagas.map(s => `
+      <div class="top-saga-tile" data-jump-saga="${esc(s.slug)}" style="--saga-color:${s.color};" role="button" tabindex="0">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:12.5px; color:var(--text-main);">${esc(s.name)}</strong>
+          <span class="mono" style="font-size:11px; font-weight:700; color:${s.color};">${s.count}</span>
+        </div>
+        <div class="progress-bar-track" style="height:5px; margin:7px 0 4px;">
+          <div class="progress-seg-done" style="width:${s.pct}%; background:${s.color};"></div>
+        </div>
+        <div style="font-size:10.5px; color:var(--text-dim);">${s.done}/${s.count} completados</div>
+      </div>
+    `).join('');
+
+    // Joyas / Mejor valorados
+    const highlights = ratedList.length
+      ? ratedList.slice(0, 6)
+      : state.games.filter(g => g.estadoFisico === 'Sellado' || g.esEdicionEspecial).slice(0, 6);
+    const highlightsTitle = ratedList.length ? '★ Mejor Valorados' : '✦ Piezas Destacadas (Sellados y Ed. Especiales)';
+
+    const renderMiniRow = (g) => `
+      <div class="mini-game-row" data-open-slug="${esc(g.slug)}" role="button" tabindex="0">
+        <div class="mini-game-thumb">
+          ${g.caratula ? `<img src="${esc(g.caratula)}" alt="${esc(g.titulo)}" loading="lazy" />` : esc(g.consola)}
+        </div>
+        <div class="mini-game-info">
+          <div class="mini-game-title">${esc(g.titulo)}</div>
+          <div class="mini-game-sub">
+            <span>${esc(g.consola)} · ${g.anio || '—'}</span>
+            ${renderStarsInline(g.valoracion)}
+          </div>
+        </div>
+      </div>
+    `;
+
+    app.innerHTML = `
+      <!-- PANEL HERO + KPIS -->
+      <section class="ps-panel">
+        <div class="home-hero">
+          <div>
+            <h1 class="home-hero-title">Centro de Colección PlayStation & Retro</h1>
+            <p class="home-hero-sub">Resumen interactivo de tus <strong>${total} juegos</strong>, <strong>${state.consoles.length} consolas físicas</strong> y <strong>${SPECIAL_SAGAS.length} sagas especiales</strong>.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="#/catalogo" class="btn-ps btn-ps-primary">▦ Abrir Catálogo Completo</a>
+            <a href="#/consolas" class="btn-ps">🎮 Ver Mis Consolas</a>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Juegos</span>
+            <span class="stat-value">${total}</span>
+            <span class="stat-sub">${sortedConsoles.length} plataformas</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Consolas Físicas</span>
+            <span class="stat-value" style="color:var(--ps-cro)">${state.consoles.length}</span>
+            <span class="stat-sub"><a href="#/consolas" style="text-decoration:underline;">Ver hardware y variantes →</a></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completados</span>
+            <span class="stat-value" style="color:var(--ps-tri)">${completed}</span>
+            <span class="stat-sub">${pctDone}% · ${playingList.length} jugando · ${dropped} aband.</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Intercambiables</span>
+            <span class="stat-value" style="color:var(--ps-squ)">${tradable}</span>
+            <span class="stat-sub"><a href="#/intercambiables" style="text-decoration:underline;">Vitrina compartible →</a></span>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-bar-track" title="Progreso global">
+            <div class="progress-seg-done" style="width:${pctDone}%"></div>
+            <div class="progress-seg-play" style="width:${pctPlay}%"></div>
+            <div class="progress-seg-dropped" style="width:${pctDrop}%"></div>
+          </div>
+          <div class="progress-legend">
+            <span><strong class="g-tri">●</strong> Completados: ${completed}</span>
+            <span><strong class="g-cro">●</strong> Jugando: ${playingList.length}</span>
+            <span><strong style="color:var(--dropped)">●</strong> Abandonados: ${dropped}</span>
+            <span><strong style="color:var(--text-dim)">●</strong> Pendientes: ${pending}</span>
+          </div>
+        </div>
+
+        ${financeHTML}
+      </section>
+
+      <!-- WIDGETS DINÁMICOS -->
+      <div class="home-widgets-grid">
+        <!-- Widget 1: Ruleta ¿Qué juego hoy? -->
+        <section class="widget-panel widget-col-6">
+          <div class="section-header">
+            <h2 class="section-title">🎲 ¿Qué juego hoy?</h2>
+            <button type="button" class="btn-ps" id="btn-reroll-roulette">↻ Elegir otro</button>
+          </div>
+          ${rouletteGame ? `
+            <div class="roulette-card">
+              <div class="roulette-thumb">
+                ${rouletteGame.caratula
+                  ? `<img src="${esc(rouletteGame.caratula)}" alt="${esc(rouletteGame.titulo)}" />`
+                  : `<span class="mono" style="font-size:11px; color:var(--text-dim);">${esc(rouletteGame.consola)}</span>`}
+              </div>
+              <div class="roulette-info">
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  <span class="badge badge-console ${consoleClass(rouletteGame.consola)}">${renderConsoleIcon(rouletteGame.consola)} ${esc(rouletteGame.consola)}</span>
+                  <span class="badge">${rouletteGame.anio || '—'}</span>
+                </div>
+                <h3 class="roulette-title">${esc(rouletteGame.titulo)}</h3>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+                  ${esc(rouletteGame.genero || '')} · ${esc(rouletteGame.jugadores || '')} · ${esc(rouletteGame.idioma || '')}
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <a href="#/juego/${esc(rouletteGame.slug)}" class="btn-ps btn-ps-primary"><span class="g-cro" style="color:#fff">✕</span> Abrir ficha</a>
+                  <button type="button" class="btn-ps" id="btn-roulette-start" data-id="${esc(rouletteGame.id)}">▶ Empezar a jugar</button>
+                </div>
+              </div>
+            </div>
+          ` : `<p class="review-empty">No hay juegos disponibles.</p>`}
+        </section>
+
+        <!-- Widget 2: Jugando Ahora -->
+        <section class="widget-panel widget-col-6">
+          <div class="section-header">
+            <h2 class="section-title">▶ Jugando Ahora (${playingList.length})</h2>
+            <a href="#/catalogo" id="link-filter-playing" style="font-size:11px; color:var(--ps-cro); text-decoration:underline; font-weight:600;">Ver en catálogo →</a>
+          </div>
+          ${playingList.length
+            ? `<div class="mini-games-list">${playingList.slice(0, 6).map(renderMiniRow).join('')}</div>`
+            : `<div class="empty-state" style="padding:24px 12px;">
+                 <p style="font-size:13px;">No tienes juegos marcados como <strong>Jugando</strong> ahora mismo.</p>
+                 <p style="font-size:12px; margin-top:4px;">Usa la ruleta de la izquierda o entra a cualquier ficha para marcarlo.</p>
+               </div>`}
+        </section>
+
+        <!-- Widget 3: Distribución por Consola -->
+        <section class="widget-panel widget-col-5">
+          <div class="section-header">
+            <h2 class="section-title">📊 Juegos por Plataforma</h2>
+            <span class="mono" style="font-size:10px; color:var(--text-dim);">CLIC PARA FILTRAR</span>
+          </div>
+          <div class="bar-chart-list" id="home-bars">
+            ${barsHTML}
+          </div>
+        </section>
+
+        <!-- Widget 4: Top Sagas Especiales -->
+        <section class="widget-panel widget-col-7">
+          <div class="section-header">
+            <h2 class="section-title">★ Top Sagas de tu Colección</h2>
+            <a href="#/sagas" style="font-size:11px; color:var(--ps-cro); text-decoration:underline; font-weight:600;">Ver las ${SPECIAL_SAGAS.length} sagas →</a>
+          </div>
+          <div class="top-sagas-grid" id="home-top-sagas">
+            ${topSagasHTML}
+          </div>
+        </section>
+
+        <!-- Widget 5: Joyas / Mejor Valorados -->
+        <section class="widget-panel widget-col-12">
+          <div class="section-header">
+            <h2 class="section-title">${highlightsTitle}</h2>
+            <a href="#/catalogo" style="font-size:11px; color:var(--ps-cro); text-decoration:underline; font-weight:600;">Explorar todo →</a>
+          </div>
+          <div class="mini-games-list" id="home-highlights">
+            ${highlights.map(renderMiniRow).join('')}
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Eventos del Home
+    $('#btn-reroll-roulette')?.addEventListener('click', () => {
+      playSfx('tick');
+      pickRandomGame();
+      renderHome();
+    });
+
+    $('#btn-roulette-start')?.addEventListener('click', (e) => {
+      const id = e.currentTarget.dataset.id;
+      const g = state.games.find(x => x.id === id);
+      if (g) {
+        playSfx('select');
+        g.estadoJuego = 'Jugando';
+        saveGames();
+        pickRandomGame();
+        toast(`"${g.titulo}" movido a Jugando`);
+        renderHome();
+      }
+    });
+
+    $('#link-filter-playing')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      playSfx('tick');
+      state.filters.estadoJuego = 'Jugando';
+      state.page = 1;
+      location.hash = '#/catalogo';
+    });
+
+    $('#home-bars')?.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-jump-console]');
+      if (!row) return;
+      playSfx('select');
+      state.filters.consola = row.dataset.jumpConsole;
+      state.page = 1;
+      location.hash = '#/catalogo';
+    });
+
+    $('#home-top-sagas')?.addEventListener('click', (e) => {
+      const tile = e.target.closest('[data-jump-saga]');
+      if (!tile) return;
+      playSfx('select');
+      location.hash = `#/sagas/${tile.dataset.jumpSaga}`;
+    });
+
+    app.querySelectorAll('[data-open-slug]').forEach(el => {
+      el.addEventListener('click', () => {
+        playSfx('select');
+        location.hash = `#/juego/${el.dataset.openSlug}`;
+      });
+    });
+  }
+
+  // =========================================================
+  // VISTA 2: CATÁLOGO COMPLETO CON FILTROS (#/catalogo)
+  // =========================================================
+  function renderCatalogo() {
+    const app = $('#app');
+    const total = state.games.length;
+
     const consoleCounts = {};
     state.games.forEach(g => { consoleCounts[g.consola] = (consoleCounts[g.consola] || 0) + 1; });
     const orderedConsoles = CONSOLES_ORDER.filter(c => consoleCounts[c]);
@@ -526,21 +1007,10 @@
       `)
     ].join('');
 
-    // Strip rápido de Sagas Especiales
     const sagaCounts = {};
     state.games.forEach(g => { if (g.saga) sagaCounts[g.saga] = (sagaCounts[g.saga] || 0) + 1; });
-    const sagasStripHTML = [
-      `<button class="saga-pill ${state.filters.saga === 'ALL' ? 'active' : ''}" data-saga="ALL" style="--saga-color:#525866;">Todas las sagas</button>`,
-      ...SPECIAL_SAGAS.map(s => `
-        <button class="saga-pill ${state.filters.saga === s.name ? 'active' : ''}" data-saga="${esc(s.name)}" style="--saga-color:${s.color};">
-          <span class="saga-dot"></span>
-          <span>${esc(s.name)}</span>
-          <span class="pill-count">${sagaCounts[s.name] || 0}</span>
-        </button>
-      `)
-    ].join('');
+    const activeSagas = SPECIAL_SAGAS.filter(s => (sagaCounts[s.name] || 0) > 0);
 
-    // Opciones dinámicas de filtros
     const regions = [...new Set(state.games.map(g => g.region).filter(Boolean))].sort();
     const idiomas = [...new Set(state.games.map(g => g.idioma).filter(Boolean))].sort();
     const jugadoresList = [...new Set(state.games.map(g => g.jugadores).filter(Boolean))].sort();
@@ -571,62 +1041,14 @@
     ` : '';
 
     app.innerHTML = `
-      <!-- DASHBOARD -->
-      <section class="ps-panel" aria-label="Resumen de colección">
-        <div class="section-header">
-          <h2 class="section-title"><span class="g-cro">✕</span> Dashboard de Colección</h2>
-          <span class="mono" style="font-size:11px; color:var(--text-dim);">10 PLATAFORMAS · 11 SAGAS ESPECIALES</span>
-        </div>
-
-        <div class="dash-grid">
-          <div class="stat-card">
-            <span class="stat-label">Total Juegos</span>
-            <span class="stat-value">${total}</span>
-            <span class="stat-sub">${orderedConsoles.length} consolas</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Completados</span>
-            <span class="stat-value" style="color:var(--ps-tri)">${completed}</span>
-            <span class="stat-sub">${pctDone}% · ${playing} jugando · ${pending} pend.</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Intercambiables</span>
-            <span class="stat-value" style="color:var(--ps-squ)">${tradable}</span>
-            <span class="stat-sub"><a href="#/intercambiables" style="text-decoration:underline;">Ver vitrina compartible →</a></span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Ed. Especiales / Sellados</span>
-            <span class="stat-value" style="color:var(--gold)">${specials} / ${sealed}</span>
-            <span class="stat-sub"><a href="#/sagas" style="text-decoration:underline;">Explorar 11 sagas →</a></span>
-          </div>
-        </div>
-
-        <div class="progress-wrap">
-          <div class="progress-bar-track" title="Progreso de juegos completados">
-            <div class="progress-seg-done" style="width:${pctDone}%"></div>
-            <div class="progress-seg-play" style="width:${pctPlay}%"></div>
-          </div>
-          <div class="progress-legend">
-            <span><strong class="g-tri">●</strong> Completados: ${completed}</span>
-            <span><strong class="g-cro">●</strong> Jugando: ${playing}</span>
-            <span><strong style="color:var(--text-dim)">●</strong> Pendientes: ${pending}</span>
-          </div>
-        </div>
-
-        ${financeHTML}
-      </section>
-
-      <!-- CONSOLAS + SAGAS + FILTROS -->
       <section class="ps-panel" aria-label="Filtros y búsqueda">
-        <div class="console-strip" id="console-strip">${consolePillsHTML}</div>
-
-        <div class="sagas-strip-wrap">
-          <div class="sagas-strip-label">
-            <span>★ Sagas Especiales</span>
-            <a href="#/sagas" style="color:var(--ps-cro); text-decoration:underline; font-weight:600;">Ver vitrina de Sagas →</a>
-          </div>
-          <div class="sagas-strip" id="sagas-strip">${sagasStripHTML}</div>
+        <div class="section-header" style="margin-bottom:10px;">
+          <h1 class="section-title"><span class="g-cro">▦</span> Catálogo de Videojuegos</h1>
+          <a href="#/sagas" style="font-size:11px; color:var(--ps-cro); text-decoration:underline; font-weight:600;">Explorar por Sagas (${activeSagas.length}) →</a>
         </div>
+
+        <!-- Consolas sin scroll (flex-wrap limpio) -->
+        <div class="console-strip" id="console-strip">${consolePillsHTML}</div>
 
         <div class="search-row" style="margin-top:12px;">
           <div class="search-input-wrap">
@@ -639,6 +1061,25 @@
         </div>
 
         <div class="filters-bar">
+          <div class="filter-group">
+            <label class="field-label" for="f-saga">Saga Especial</label>
+            <select id="f-saga" class="ps-select">
+              <option value="ALL">Todas las sagas</option>
+              ${activeSagas.map(s => `<option value="${esc(s.name)}" ${state.filters.saga === s.name ? 'selected' : ''}>${esc(s.name)} (${sagaCounts[s.name]})</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="field-label" for="f-estado-juego">Estado de progreso</label>
+            <select id="f-estado-juego" class="ps-select">
+              <option value="ALL" ${state.filters.estadoJuego === 'ALL' ? 'selected' : ''}>Todos</option>
+              <option value="Pendiente" ${state.filters.estadoJuego === 'Pendiente' ? 'selected' : ''}>Pendientes</option>
+              <option value="Jugando" ${state.filters.estadoJuego === 'Jugando' ? 'selected' : ''}>Jugando</option>
+              <option value="Completado" ${state.filters.estadoJuego === 'Completado' ? 'selected' : ''}>Completados</option>
+              <option value="Abandonado" ${state.filters.estadoJuego === 'Abandonado' ? 'selected' : ''}>Abandonados</option>
+            </select>
+          </div>
+
           <div class="filter-group">
             <label class="field-label" for="f-region">Región</label>
             <select id="f-region" class="ps-select">
@@ -667,9 +1108,9 @@
             <label class="field-label" for="f-valoracion">Valoración</label>
             <select id="f-valoracion" class="ps-select">
               <option value="ALL" ${state.filters.valoracion === 'ALL' ? 'selected' : ''}>Todas</option>
-              <option value="5" ${state.filters.valoracion === '5' ? 'selected' : ''}>★★★★★ (5 estrellas)</option>
-              <option value="4+" ${state.filters.valoracion === '4+' ? 'selected' : ''}>★★★★☆ (4+ estrellas)</option>
-              <option value="3+" ${state.filters.valoracion === '3+' ? 'selected' : ''}>★★★☆☆ (3+ estrellas)</option>
+              <option value="5" ${state.filters.valoracion === '5' ? 'selected' : ''}>★★★★★ (5)</option>
+              <option value="4+" ${state.filters.valoracion === '4+' ? 'selected' : ''}>★★★★☆ (4+)</option>
+              <option value="3+" ${state.filters.valoracion === '3+' ? 'selected' : ''}>★★★☆☆ (3+)</option>
               <option value="RATED" ${state.filters.valoracion === 'RATED' ? 'selected' : ''}>Solo valorados</option>
               <option value="UNRATED" ${state.filters.valoracion === 'UNRATED' ? 'selected' : ''}>Sin valorar</option>
             </select>
@@ -680,16 +1121,6 @@
             <select id="f-estado-fis" class="ps-select">
               <option value="ALL">Todos los estados</option>
               ${estadosFis.map(e => `<option value="${esc(e)}" ${state.filters.estadoFisico === e ? 'selected' : ''}>${esc(e)}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="filter-group">
-            <label class="field-label" for="f-estado-juego">Progreso</label>
-            <select id="f-estado-juego" class="ps-select">
-              <option value="ALL" ${state.filters.estadoJuego === 'ALL' ? 'selected' : ''}>Todos</option>
-              <option value="Pendiente" ${state.filters.estadoJuego === 'Pendiente' ? 'selected' : ''}>Pendientes</option>
-              <option value="Jugando" ${state.filters.estadoJuego === 'Jugando' ? 'selected' : ''}>Jugando</option>
-              <option value="Completado" ${state.filters.estadoJuego === 'Completado' ? 'selected' : ''}>Completados</option>
             </select>
           </div>
 
@@ -706,8 +1137,8 @@
             <label class="field-label" for="f-edicion">Edición especial</label>
             <select id="f-edicion" class="ps-select">
               <option value="ALL" ${state.filters.edicionEspecial === 'ALL' ? 'selected' : ''}>Todas</option>
-              <option value="SI" ${state.filters.edicionEspecial === 'SI' ? 'selected' : ''}>Solo ediciones especiales</option>
-              <option value="NO" ${state.filters.edicionEspecial === 'NO' ? 'selected' : ''}>Solo edición estándar</option>
+              <option value="SI" ${state.filters.edicionEspecial === 'SI' ? 'selected' : ''}>Solo especiales</option>
+              <option value="NO" ${state.filters.edicionEspecial === 'NO' ? 'selected' : ''}>Solo estándar</option>
               ${ediciones.map(ed => `<option value="${esc(ed)}" ${state.filters.edicionEspecial === ed ? 'selected' : ''}>${esc(ed)}</option>`).join('')}
             </select>
           </div>
@@ -762,26 +1193,17 @@
       ${paginationHTML}
     `;
 
-    bindHomeEvents();
+    bindCatalogoEvents();
   }
 
-  function bindHomeEvents() {
+  function bindCatalogoEvents() {
     $('#console-strip')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.console-pill');
       if (!btn) return;
       playSfx('tick');
       state.filters.consola = btn.dataset.console;
       state.page = 1;
-      renderHome();
-    });
-
-    $('#sagas-strip')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.saga-pill');
-      if (!btn) return;
-      playSfx('tick');
-      state.filters.saga = btn.dataset.saga;
-      state.page = 1;
-      renderHome();
+      renderCatalogo();
     });
 
     const searchInput = $('#f-search');
@@ -792,7 +1214,7 @@
         timer = setTimeout(() => {
           state.filters.q = searchInput.value;
           state.page = 1;
-          renderHome();
+          renderCatalogo();
           const newInput = $('#f-search');
           if (newInput) {
             newInput.focus();
@@ -809,9 +1231,10 @@
         playSfx('tick');
         state.filters[key] = el.value;
         state.page = 1;
-        renderHome();
+        renderCatalogo();
       });
     };
+    bindSelect('#f-saga', 'saga');
     bindSelect('#f-region', 'region');
     bindSelect('#f-idioma', 'idioma');
     bindSelect('#f-jugadores', 'jugadores');
@@ -833,7 +1256,7 @@
         decada: 'ALL', anio: 'ALL', sort: 'consola'
       };
       state.page = 1;
-      renderHome();
+      renderCatalogo();
       toast('Filtros restablecidos');
     });
 
@@ -841,14 +1264,14 @@
       playSfx('tick');
       state.viewMode = 'grid';
       localStorage.setItem(VIEW_KEY, 'grid');
-      renderHome();
+      renderCatalogo();
     });
 
     $('#btn-view-shelf')?.addEventListener('click', () => {
       playSfx('tick');
       state.viewMode = 'shelf';
       localStorage.setItem(VIEW_KEY, 'shelf');
-      renderHome();
+      renderCatalogo();
     });
 
     $('#btn-quick-add')?.addEventListener('click', () => {
@@ -880,20 +1303,263 @@
       if (state.page > 1) {
         playSfx('tick');
         state.page--;
-        renderHome();
+        renderCatalogo();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
     $('#pg-next')?.addEventListener('click', () => {
       playSfx('tick');
       state.page++;
-      renderHome();
+      renderCatalogo();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
   // =========================================================
-  // VISTA 2: SAGAS ESPECIALES (#/sagas y #/sagas/slug)
+  // VISTA 3: MIS CONSOLAS FÍSICAS (#/consolas)
+  // =========================================================
+  function renderConsolas() {
+    const app = $('#app');
+    const editingHw = state.editingConsoleId
+      ? state.consoles.find(c => c.id === state.editingConsoleId)
+      : null;
+
+    const hwCardsHTML = state.consoles.map(c => {
+      const gameCount = state.games.filter(g => g.consola === c.plataforma).length;
+      return `
+        <article class="console-hw-card ${consoleClass(c.plataforma)}">
+          <div class="hw-head">
+            <div class="hw-title-wrap">
+              <div class="hw-icon-badge">${renderConsoleIcon(c.plataforma)}</div>
+              <div>
+                <h2 class="hw-name">${esc(c.nombre)}</h2>
+                <div class="hw-variant">${esc(c.variante || '')}</div>
+              </div>
+            </div>
+            <span class="badge badge-console ${consoleClass(c.plataforma)}">${c.anio || '—'}</span>
+          </div>
+
+          ${c.foto ? `<div class="hw-photo"><img src="${esc(c.foto)}" alt="${esc(c.nombre)}" loading="lazy" onerror="this.parentElement.style.display='none';" /></div>` : ''}
+
+          <div class="hw-specs">
+            <div class="hw-spec-cell">
+              <div class="hw-spec-k">Modelo / Revisión</div>
+              <div class="hw-spec-v mono">${esc(c.modeloRevision || '—')}</div>
+            </div>
+            <div class="hw-spec-cell">
+              <div class="hw-spec-k">Color / Variante</div>
+              <div class="hw-spec-v">${esc(c.color || '—')}</div>
+            </div>
+            <div class="hw-spec-cell full">
+              <div class="hw-spec-k">Qué la diferencia de otras versiones</div>
+              <div class="hw-spec-v" style="font-weight:500;">${esc(c.diferenciador || '—')}</div>
+            </div>
+            <div class="hw-spec-cell">
+              <div class="hw-spec-k">Almacenamiento / Mods</div>
+              <div class="hw-spec-v">${esc(c.almacenamientoMods || '—')}</div>
+            </div>
+            <div class="hw-spec-cell">
+              <div class="hw-spec-k">Estado y Caja</div>
+              <div class="hw-spec-v">${esc(c.cajaEstado || '—')}</div>
+            </div>
+            <div class="hw-spec-cell full">
+              <div class="hw-spec-k">Accesorios incluidos</div>
+              <div class="hw-spec-v">${esc(c.accesorios || '—')}</div>
+            </div>
+            ${c.notas ? `
+              <div class="hw-spec-cell full">
+                <div class="hw-spec-k">Notas personales</div>
+                <div class="hw-spec-v" style="font-weight:400;">${esc(c.notas)}</div>
+              </div>` : ''}
+          </div>
+
+          <div class="hw-footer">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${gameCount > 0
+                ? `<button type="button" class="btn-ps" data-hw-games="${esc(c.plataforma)}">Ver ${gameCount} juegos →</button>`
+                : `<span class="mono" style="font-size:11px; color:var(--text-dim);">Sin juegos físicos listados</span>`}
+              ${state.privateMode && c.valorCompraCLP ? `<span class="mono" style="font-size:12px; font-weight:700; color:var(--ps-tri);">${formatCLP(c.valorCompraCLP)}</span>` : ''}
+            </div>
+            ${state.privateMode ? `
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-ps btn-ps-primary" data-hw-edit="${esc(c.id)}">✎ Editar</button>
+                <button type="button" class="btn-ps btn-ps-danger" data-hw-del="${esc(c.id)}">🗑</button>
+              </div>` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    const formPanelHTML = (state.privateMode && (state.editingConsoleId === '__NEW__' || editingHw)) ? `
+      <section class="ps-panel" id="hw-form-panel" style="border-color:var(--ps-cro);">
+        <h2 class="section-title" style="margin-bottom:14px;">${editingHw ? `✎ Editando: ${esc(editingHw.nombre)}` : '+ Agregar Nueva Consola'}</h2>
+        <form id="hw-form">
+          <div class="form-grid">
+            <div class="filter-group">
+              <label class="field-label" for="hw-nombre">Nombre de la consola *</label>
+              <input id="hw-nombre" class="ps-input" required value="${esc(editingHw?.nombre || '')}" placeholder="Ej: PlayStation 1 (PS1 Fat)" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-plataforma">Plataforma asociada</label>
+              <select id="hw-plataforma" class="ps-select">
+                ${CONSOLES_ORDER.map(p => `<option value="${p}" ${(editingHw?.plataforma || 'PS1') === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-variante">Versión / Formato</label>
+              <input id="hw-variante" class="ps-input" value="${esc(editingHw?.variante || '')}" placeholder="Ej: PS1 Grande (Fat) / Slim / OLED" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-modelo">Modelo / Revisión exacta</label>
+              <input id="hw-modelo" class="ps-input" value="${esc(editingHw?.modeloRevision || '')}" placeholder="Ej: SCPH-5501, SNS-001 1CHIP, HAC-001" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-color">Color / Edición</label>
+              <input id="hw-color" class="ps-input" value="${esc(editingHw?.color || '')}" placeholder="Gris clásico, Piano Black..." />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-anio">Año</label>
+              <input id="hw-anio" type="number" class="ps-input" value="${esc(editingHw?.anio || '')}" placeholder="1995" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-mods">Almacenamiento / Mods</label>
+              <input id="hw-mods" class="ps-input" value="${esc(editingHw?.almacenamientoMods || '')}" placeholder="SSD 1TB, CFW, FreeMcBoot..." />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-estado">Estado y Caja</label>
+              <input id="hw-estado" class="ps-input" value="${esc(editingHw?.cajaEstado || '')}" placeholder="Completa en caja / Suelta..." />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-precio">Valor Compra (CLP)</label>
+              <input id="hw-precio" type="number" step="500" class="ps-input" value="${esc(editingHw?.valorCompraCLP ?? '')}" placeholder="Ej: 85000" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-foto">Foto (URL o img/consola.jpg)</label>
+              <input id="hw-foto" class="ps-input" value="${esc(editingHw?.foto || '')}" placeholder="img/ps1-fat.jpg" />
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="filter-group" style="grid-column: 1 / -1;">
+              <label class="field-label" for="hw-dif">Diferenciador clave frente a otras revisiones</label>
+              <textarea id="hw-dif" rows="2" class="ps-textarea" placeholder="Qué distingue exactamente a esta revisión (salidas de video, chip, pantalla, lector, etc.)">${esc(editingHw?.diferenciador || '')}</textarea>
+            </div>
+            <div class="filter-group" style="grid-column: 1 / -1;">
+              <label class="field-label" for="hw-acc">Accesorios incluidos</label>
+              <input id="hw-acc" class="ps-input" value="${esc(editingHw?.accesorios || '')}" placeholder="Controles, Memory Cards, cables..." />
+            </div>
+            <div class="filter-group" style="grid-column: 1 / -1;">
+              <label class="field-label" for="hw-notas">Notas personales</label>
+              <textarea id="hw-notas" rows="2" class="ps-textarea">${esc(editingHw?.notas || '')}</textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-ps btn-ps-success">Guardar consola</button>
+            <button type="button" class="btn-ps" id="btn-cancel-hw">Cancelar</button>
+          </div>
+        </form>
+      </section>
+    ` : '';
+
+    app.innerHTML = `
+      <section class="ps-panel">
+        <div class="trade-hero">
+          <div>
+            <h1 class="trade-hero-title">🎮 Mis Consolas Físicas (${state.consoles.length})</h1>
+            <p style="color:var(--text-muted); font-size:13px;">
+              Registro de tu hardware con las diferencias exactas de cada revisión, modelo, almacenamiento y accesorios.
+            </p>
+          </div>
+          ${state.privateMode
+            ? `<button type="button" class="btn-ps btn-ps-primary" id="btn-add-hw">+ Agregar consola</button>`
+            : `<span class="mono" style="font-size:11px; color:var(--text-dim);">Desbloquea Modo Privado para editar</span>`}
+        </div>
+      </section>
+
+      ${formPanelHTML}
+
+      <section class="consoles-grid" id="consoles-grid">
+        ${hwCardsHTML}
+      </section>
+    `;
+
+    $('#btn-add-hw')?.addEventListener('click', () => {
+      playSfx('select');
+      state.editingConsoleId = '__NEW__';
+      renderConsolas();
+      $('#hw-form-panel')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    $('#btn-cancel-hw')?.addEventListener('click', () => {
+      playSfx('back');
+      state.editingConsoleId = null;
+      renderConsolas();
+    });
+
+    $('#hw-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      playSfx('select');
+      const data = {
+        nombre: $('#hw-nombre').value.trim(),
+        plataforma: $('#hw-plataforma').value,
+        variante: $('#hw-variante').value.trim(),
+        modeloRevision: $('#hw-modelo').value.trim(),
+        color: $('#hw-color').value.trim(),
+        anio: $('#hw-anio').value ? parseInt($('#hw-anio').value, 10) : null,
+        almacenamientoMods: $('#hw-mods').value.trim(),
+        cajaEstado: $('#hw-estado').value.trim(),
+        valorCompraCLP: $('#hw-precio').value !== '' ? parseInt($('#hw-precio').value, 10) : null,
+        foto: $('#hw-foto').value.trim(),
+        diferenciador: $('#hw-dif').value.trim(),
+        accesorios: $('#hw-acc').value.trim(),
+        notas: $('#hw-notas').value.trim()
+      };
+      if (editingHw) {
+        Object.assign(editingHw, data);
+        toast('Consola actualizada');
+      } else {
+        state.consoles.push({ id: `hw-${Date.now()}`, ...data });
+        toast('Consola agregada');
+      }
+      saveConsoles();
+      state.editingConsoleId = null;
+      renderConsolas();
+    });
+
+    $('#consoles-grid')?.addEventListener('click', (e) => {
+      const btnGames = e.target.closest('[data-hw-games]');
+      if (btnGames) {
+        playSfx('select');
+        state.filters.consola = btnGames.dataset.hwGames;
+        state.page = 1;
+        location.hash = '#/catalogo';
+        return;
+      }
+      const btnEdit = e.target.closest('[data-hw-edit]');
+      if (btnEdit) {
+        playSfx('tick');
+        state.editingConsoleId = btnEdit.dataset.hwEdit;
+        renderConsolas();
+        $('#hw-form-panel')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      const btnDel = e.target.closest('[data-hw-del]');
+      if (btnDel) {
+        const hw = state.consoles.find(x => x.id === btnDel.dataset.hwDel);
+        if (hw && confirm(`¿Eliminar "${hw.nombre}" de tu lista de consolas?`)) {
+          playSfx('back');
+          state.consoles = state.consoles.filter(x => x.id !== hw.id);
+          saveConsoles();
+          toast('Consola eliminada');
+          renderConsolas();
+        }
+      }
+    });
+  }
+
+  // =========================================================
+  // VISTA 4: SAGAS ESPECIALES (#/sagas y #/sagas/slug)
   // =========================================================
   function renderSagas(selectedSlug = '') {
     const app = $('#app');
@@ -913,7 +1579,7 @@
       app.innerHTML = `
         <div class="detail-nav">
           <a href="#/sagas" class="btn-ps"><span class="g-cir">○</span> Todas las Sagas</a>
-          <a href="#/" class="btn-ps">Ir a galería completa</a>
+          <a href="#/catalogo" class="btn-ps">Ir al catálogo completo</a>
         </div>
 
         <section class="ps-panel" style="border-top: 4px solid ${sagaObj.color};">
@@ -946,16 +1612,22 @@
       return;
     }
 
-    // Vista índice de las 11 sagas
-    const totalInSagas = state.games.filter(g => g.saga).length;
-    const sagaCardsHTML = SPECIAL_SAGAS.map(s => {
-      const list = state.games
-        .filter(g => g.saga === s.name)
-        .sort((a, b) => (a.anio || 9999) - (b.anio || 9999));
-      const done = list.filter(g => g.estadoJuego === 'Completado').length;
-      const pct = list.length ? Math.round((done / list.length) * 100) : 0;
-      const consoles = [...new Set(list.map(g => g.consola))];
-      const thumbs = list.slice(0, 5).map(g => `
+    // Vista índice de todas las sagas con juegos
+    const populatedSagas = SPECIAL_SAGAS
+      .map(s => {
+        const list = state.games.filter(g => g.saga === s.name).sort((a, b) => (a.anio || 9999) - (b.anio || 9999));
+        return { ...s, list };
+      })
+      .filter(s => s.list.length > 0)
+      .sort((a, b) => b.list.length - a.list.length);
+
+    const totalInSagas = populatedSagas.reduce((sum, s) => sum + s.list.length, 0);
+
+    const sagaCardsHTML = populatedSagas.map(s => {
+      const done = s.list.filter(g => g.estadoJuego === 'Completado').length;
+      const pct = Math.round((done / s.list.length) * 100);
+      const consoles = [...new Set(s.list.map(g => g.consola))];
+      const thumbs = s.list.slice(0, 5).map(g => `
         <div class="saga-mini-thumb" title="${esc(g.titulo)}">
           ${g.caratula ? `<img src="${esc(g.caratula)}" alt="${esc(g.titulo)}" loading="lazy" />` : esc(g.consola)}
         </div>
@@ -965,14 +1637,14 @@
         <article class="saga-card" data-saga-slug="${esc(s.slug)}" style="--saga-color:${s.color};" tabindex="0" role="button">
           <div class="saga-card-head">
             <h2 class="saga-card-title">${esc(s.name)}</h2>
-            <span class="saga-card-count">${list.length}</span>
+            <span class="saga-card-count">${s.list.length}</span>
           </div>
           <div class="saga-card-thumbs">${thumbs}</div>
           <div class="progress-bar-track" style="height:6px;">
             <div class="progress-seg-done" style="width:${pct}%; background:${s.color};"></div>
           </div>
           <div class="saga-card-meta">
-            <span>${done}/${list.length} completados (${pct}%)</span>
+            <span>${done}/${s.list.length} completados (${pct}%)</span>
             <span class="mono">${consoles.length} consolas</span>
           </div>
         </article>
@@ -980,14 +1652,10 @@
     }).join('');
 
     app.innerHTML = `
-      <div class="detail-nav">
-        <a href="#/" class="btn-ps"><span class="g-cir">○</span> Volver a la colección</a>
-      </div>
-
       <section class="ps-panel">
-        <h1 class="trade-hero-title">★ Agrupación por Sagas Especiales</h1>
+        <h1 class="trade-hero-title">★ Agrupación por Sagas Especiales (${populatedSagas.length})</h1>
         <p style="color:var(--text-muted); font-size:13px;">
-          Tus <strong>11 sagas principales</strong> reunidas a través de todas las consolas (<strong class="mono">${totalInSagas}</strong> juegos agrupados).
+          Tus franquicias principales reunidas a través de todas las consolas (<strong class="mono">${totalInSagas}</strong> juegos agrupados).
         </p>
       </section>
 
@@ -1005,7 +1673,7 @@
   }
 
   // =========================================================
-  // VISTA 3: VITRINA COMPARTIBLE DE INTERCAMBIABLES (#/intercambiables)
+  // VISTA 5: VITRINA COMPARTIBLE DE INTERCAMBIABLES (#/intercambiables)
   // =========================================================
   function renderTradables() {
     const app = $('#app');
@@ -1026,10 +1694,6 @@
          </div>`;
 
     app.innerHTML = `
-      <div class="detail-nav">
-        <a href="#/" class="btn-ps"><span class="g-cir">○</span> Volver a la colección</a>
-      </div>
-
       <section class="ps-panel">
         <div class="trade-hero">
           <div>
@@ -1084,7 +1748,7 @@
   }
 
   // =========================================================
-  // VISTA 4: PÁGINA DEDICADA POR JUEGO (#/juego/slug)
+  // VISTA 6: PÁGINA DEDICADA POR JUEGO (#/juego/slug)
   // =========================================================
   function renderGameDetail(slug) {
     const app = $('#app');
@@ -1094,7 +1758,7 @@
         <div class="ps-panel empty-state">
           <h3>Juego no encontrado</h3>
           <p>El título solicitado no existe en tu colección.</p>
-          <a href="#/" class="btn-ps btn-ps-primary" style="margin-top:14px;">← Volver a la galería</a>
+          <a href="#/catalogo" class="btn-ps btn-ps-primary" style="margin-top:14px;">← Volver al catálogo</a>
         </div>
       `;
       return;
@@ -1122,12 +1786,10 @@
     if (game.edicion) badges.push(`<span class="badge badge-special">${esc(game.edicion)}</span>`);
     if (game.intercambiable) badges.push('<span class="badge badge-trade">Intercambiable</span>');
 
-    // Estrellas interactivas
     const starsHTML = [1, 2, 3, 4, 5].map(n => `
       <button type="button" class="star-btn ${game.valoracion >= n ? 'filled' : ''}" data-star="${n}" aria-label="Valorar con ${n} estrellas">★</button>
     `).join('');
 
-    // Capturas
     const shots = Array.isArray(game.capturas) ? game.capturas.filter(Boolean) : [];
     const screenshotsHTML = shots.length
       ? `<div class="screenshots-section">
@@ -1195,7 +1857,7 @@
 
     app.innerHTML = `
       <div class="detail-nav">
-        <a href="#/" class="btn-ps"><span class="g-cir">○</span> Volver a la galería</a>
+        <a href="#/catalogo" class="btn-ps"><span class="g-cir">○</span> Volver al catálogo</a>
         <div style="display:flex; gap:8px;">
           ${prevGame ? `<a href="#/juego/${esc(prevGame.slug)}" class="btn-ps">← ${esc(prevGame.titulo.slice(0, 22))}${prevGame.titulo.length > 22 ? '…' : ''}</a>` : ''}
           ${nextGame ? `<a href="#/juego/${esc(nextGame.slug)}" class="btn-ps">${esc(nextGame.titulo.slice(0, 22))}${nextGame.titulo.length > 22 ? '…' : ''} →</a>` : ''}
@@ -1205,19 +1867,19 @@
       <article class="ps-panel">
         <div class="detail-layout">
           <div class="detail-cover-wrap">
-            ${renderCoverMarkup(game, false)}
+            ${renderCoverBoxInner(game)}
           </div>
 
           <div>
             <h1 class="detail-title">${esc(game.titulo)}</h1>
             <div class="detail-badges">${badges.join('')}</div>
 
-            <!-- Controles rápidos: Progreso, Valoración y Intercambio -->
+            <!-- Controles rápidos: Progreso (con Abandonado), Valoración y Intercambio -->
             <div class="quick-controls">
               <div>
                 <div class="field-label" style="margin-bottom:6px;">Estado de progreso</div>
                 <div class="status-btn-group">
-                  ${['Pendiente', 'Jugando', 'Completado'].map(st => `
+                  ${GAME_STATUSES.map(st => `
                     <button class="status-chip ${game.estadoJuego === st ? 'active-' + st : ''}" data-status="${st}">${st}</button>
                   `).join('')}
                 </div>
@@ -1282,7 +1944,6 @@
       </article>
     `;
 
-    // Eventos rápidos de estado
     app.querySelectorAll('[data-status]').forEach(btn => {
       btn.addEventListener('click', () => {
         playSfx('select');
@@ -1293,7 +1954,6 @@
       });
     });
 
-    // Estrellas
     app.querySelectorAll('[data-star]').forEach(btn => {
       btn.addEventListener('click', () => {
         playSfx('select');
@@ -1312,7 +1972,6 @@
       renderGameDetail(game.slug);
     });
 
-    // Intercambiable
     $('#btn-toggle-trade')?.addEventListener('click', () => {
       playSfx('select');
       game.intercambiable = !game.intercambiable;
@@ -1321,7 +1980,6 @@
       renderGameDetail(game.slug);
     });
 
-    // Editor rápido de reseña
     $('#btn-toggle-review-edit')?.addEventListener('click', () => {
       playSfx('tick');
       $('#review-display').classList.toggle('hidden');
@@ -1341,7 +1999,6 @@
       renderGameDetail(game.slug);
     });
 
-    // Lightbox de capturas
     $('#screenshots-grid')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-shot-idx]');
       if (!btn) return;
@@ -1349,7 +2006,6 @@
       openLightbox(shots, parseInt(btn.dataset.shotIdx, 10), game.titulo);
     });
 
-    // Acciones privadas
     $('#btn-edit-game')?.addEventListener('click', () => {
       playSfx('select');
       state.editingId = game.id;
@@ -1363,7 +2019,7 @@
         state.games = state.games.filter(g => g.id !== game.id);
         saveGames();
         toast('Juego eliminado');
-        location.hash = '#/';
+        location.hash = '#/catalogo';
       }
     });
 
@@ -1398,7 +2054,7 @@
           toast('No se encontraron imágenes nuevas en RAWG.');
         }
       } else {
-        toast('No se encontraron resultados en RAWG. Puedes agregar URLs en Editar ficha.');
+        toast('No se encontraron resultados en RAWG.');
       }
     };
 
@@ -1406,15 +2062,12 @@
     $('#btn-fetch-shots-empty')?.addEventListener('click', handleSingleFetch);
   }
 
-  // =========================================================
   // LIGHTBOX CAPTURAS
-  // =========================================================
   function openLightbox(images, index, title) {
     state.lightbox = { images, index, title };
     updateLightbox();
     $('#lightbox-modal').classList.remove('hidden');
   }
-
   function updateLightbox() {
     const { images, index, title } = state.lightbox;
     if (!images.length) return;
@@ -1423,13 +2076,10 @@
     $('#lightbox-prev').classList.toggle('hidden', images.length <= 1);
     $('#lightbox-next').classList.toggle('hidden', images.length <= 1);
   }
-
-  function closeLightbox() {
-    $('#lightbox-modal').classList.add('hidden');
-  }
+  function closeLightbox() { $('#lightbox-modal').classList.add('hidden'); }
 
   // =========================================================
-  // VISTA 5: PANEL DE ADMINISTRACIÓN (#/admin)
+  // VISTA 7: PANEL DE ADMINISTRACIÓN (#/admin)
   // =========================================================
   function renderAdmin() {
     const app = $('#app');
@@ -1449,7 +2099,7 @@
 
     app.innerHTML = `
       <div class="detail-nav">
-        <a href="#/" class="btn-ps"><span class="g-cir">○</span> Volver a la galería</a>
+        <a href="#/catalogo" class="btn-ps"><span class="g-cir">○</span> Volver al catálogo</a>
         <span class="mono" style="color:var(--ps-tri); font-size:12px;">🔓 MODO ADMIN ACTIVO</span>
       </div>
 
@@ -1518,17 +2168,13 @@
           </div>
           <div class="filter-group">
             <label class="field-label" for="gf-idioma">Idioma</label>
-            <input id="gf-idioma" list="idiomas-list" class="ps-input" value="${esc(val('idioma', 'Inglés'))}" placeholder="Español, Inglés, Japonés..." />
-            <datalist id="idiomas-list">
-              ${IDIOMAS_SUGERIDOS.map(i => `<option value="${esc(i)}"></option>`).join('')}
-            </datalist>
+            <input id="gf-idioma" list="idiomas-list" class="ps-input" value="${esc(val('idioma', 'Inglés'))}" />
+            <datalist id="idiomas-list">${IDIOMAS_SUGERIDOS.map(i => `<option value="${esc(i)}"></option>`).join('')}</datalist>
           </div>
           <div class="filter-group">
             <label class="field-label" for="gf-jugadores">Cantidad de jugadores</label>
-            <input id="gf-jugadores" list="jugadores-list" class="ps-input" value="${esc(val('jugadores', '1 Jugador'))}" placeholder="1 Jugador, 1-2 Jugadores..." />
-            <datalist id="jugadores-list">
-              ${JUGADORES_SUGERIDOS.map(j => `<option value="${esc(j)}"></option>`).join('')}
-            </datalist>
+            <input id="gf-jugadores" list="jugadores-list" class="ps-input" value="${esc(val('jugadores', '1 Jugador'))}" />
+            <datalist id="jugadores-list">${JUGADORES_SUGERIDOS.map(j => `<option value="${esc(j)}"></option>`).join('')}</datalist>
           </div>
           <div class="filter-group">
             <label class="field-label" for="gf-anio">Año de lanzamiento</label>
@@ -1549,21 +2195,21 @@
             </select>
           </div>
           <div class="filter-group">
-            <label class="field-label" for="gf-edicion">Edición (ej. Greatest Hits, 3 tornillos)</label>
-            <input id="gf-edicion" class="ps-input" value="${esc(val('edicion'))}" />
+            <label class="field-label" for="gf-edicion">Edición</label>
+            <input id="gf-edicion" class="ps-input" value="${esc(val('edicion'))}" placeholder="Greatest Hits, 3 tornillos..." />
           </div>
           <div class="filter-group">
             <label class="field-label" for="gf-detalle">Detalle / Observaciones</label>
-            <input id="gf-detalle" class="ps-input" value="${esc(val('detalle'))}" placeholder="Sellado, label gastado, etc." />
+            <input id="gf-detalle" class="ps-input" value="${esc(val('detalle'))}" placeholder="Sellado, label gastado..." />
           </div>
           <div class="filter-group">
-            <label class="field-label" for="gf-estado-juego">Progreso</label>
+            <label class="field-label" for="gf-estado-juego">Estado de progreso</label>
             <select id="gf-estado-juego" class="ps-select">
-              ${['Pendiente', 'Jugando', 'Completado'].map(s => `<option value="${s}" ${val('estadoJuego', 'Pendiente') === s ? 'selected' : ''}>${s}</option>`).join('')}
+              ${GAME_STATUSES.map(s => `<option value="${s}" ${val('estadoJuego', 'Pendiente') === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
           <div class="filter-group">
-            <label class="field-label" for="gf-valoracion">Valoración (0 a 5 estrellas)</label>
+            <label class="field-label" for="gf-valoracion">Valoración (0 a 5)</label>
             <select id="gf-valoracion" class="ps-select">
               <option value="0" ${val('valoracion', 0) == 0 ? 'selected' : ''}>Sin valorar</option>
               <option value="1" ${val('valoracion', 0) == 1 ? 'selected' : ''}>★☆☆☆☆ (1)</option>
@@ -1588,27 +2234,27 @@
             <label class="field-label" for="gf-caratula">Carátula (URL externa, RAWG o foto real en carpeta <code>img/</code>)</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <input id="gf-caratula" class="ps-input" style="flex:1; min-width:220px;" value="${esc(currentCover)}" placeholder="https://... o img/mi-juego.jpg" />
-              <button type="button" class="btn-ps" id="btn-rawg-autocomplete">✨ Autocompletar RAWG (Carátula + Capturas)</button>
-              <button type="button" class="btn-ps" id="btn-local-img-path" title="Generar ruta relativa para foto real subida a tu carpeta img/ en GitHub">📷 Usar ruta img/</button>
+              <button type="button" class="btn-ps" id="btn-rawg-autocomplete">✨ Autocompletar RAWG</button>
+              <button type="button" class="btn-ps" id="btn-local-img-path">📷 Usar ruta img/</button>
             </div>
             <div class="cover-preview-row">
               <div class="cover-preview-thumb" id="cover-preview-thumb">
                 ${currentCover ? `<img src="${esc(currentCover)}" alt="Vista previa" onerror="this.parentElement.textContent='Sin vista previa';" />` : 'Sin imagen'}
               </div>
               <p class="helper-hint">
-                <strong>Fotos reales de tu colección:</strong> sube tu foto a la carpeta <code>img/</code> de tu repositorio en GitHub (ej. <code>img/pokemon-emerald-gba.jpg</code>) y presiona <strong>Usar ruta img/</strong> o escribe la ruta directamente.
+                <strong>Fotos reales:</strong> sube tu foto a la carpeta <code>img/</code> en GitHub y presiona <strong>Usar ruta img/</strong> o escribe la ruta directamente.
               </p>
             </div>
           </div>
 
           <div class="filter-group" style="grid-column: 1 / -1;">
             <label class="field-label" for="gf-capturas">Capturas del juego (una URL o ruta <code>img/</code> por línea)</label>
-            <textarea id="gf-capturas" rows="3" class="ps-textarea mono" style="font-size:11px;" placeholder="https://media.rawg.io/...\nimg/captura-1.jpg">${esc(currentShots)}</textarea>
+            <textarea id="gf-capturas" rows="3" class="ps-textarea mono" style="font-size:11px;">${esc(currentShots)}</textarea>
           </div>
 
           <div class="filter-group" style="grid-column: 1 / -1;">
             <label class="field-label" for="gf-resena">Reseña personal</label>
-            <textarea id="gf-resena" rows="3" class="ps-textarea" placeholder="Escribe tu reseña u opinión del juego...">${esc(val('resena'))}</textarea>
+            <textarea id="gf-resena" rows="3" class="ps-textarea">${esc(val('resena'))}</textarea>
           </div>
         </div>
 
@@ -1633,11 +2279,8 @@
     const updatePreview = (src) => {
       const box = $('#cover-preview-thumb');
       if (!box) return;
-      if (!src) {
-        box.textContent = 'Sin imagen';
-      } else {
-        box.innerHTML = `<img src="${esc(src)}" alt="Vista previa" onerror="this.parentElement.textContent='No encontrada aún';" />`;
-      }
+      if (!src) box.textContent = 'Sin imagen';
+      else box.innerHTML = `<img src="${esc(src)}" alt="Vista previa" onerror="this.parentElement.textContent='No encontrada aún';" />`;
     };
 
     $('#gf-caratula').addEventListener('input', (e) => updatePreview(e.target.value.trim()));
@@ -1673,9 +2316,7 @@
         updatePreview(data.background_image);
       }
       const shots = extractRawgScreenshots(data);
-      if (shots.length) {
-        $('#gf-capturas').value = shots.join('\n');
-      }
+      if (shots.length) $('#gf-capturas').value = shots.join('\n');
       if (data.released && !$('#gf-anio').value) $('#gf-anio').value = data.released.slice(0, 4);
       if (data.genres?.length && !$('#gf-genero').value) $('#gf-genero').value = data.genres.map(x => x.name).join(' / ');
       playSfx('select');
@@ -1692,10 +2333,7 @@
       const compraVal = $('#gf-compra').value !== '' ? parseInt($('#gf-compra').value, 10) : null;
       const actualVal = $('#gf-actual').value !== '' ? parseInt($('#gf-actual').value, 10) : null;
       const estadoFis = $('#gf-estado-fis').value;
-      const capturasArr = $('#gf-capturas').value
-        .split('\n')
-        .map(s => s.trim())
-        .filter(Boolean);
+      const capturasArr = $('#gf-capturas').value.split('\n').map(s => s.trim()).filter(Boolean);
 
       let formatoEspecial = null;
       if (estadoFis === 'Repro') formatoEspecial = 'Repro';
@@ -1738,14 +2376,8 @@
         const baseSlug = slugify(`${titulo}-${consola}`);
         let slug = baseSlug;
         let n = 2;
-        while (state.games.some(x => x.slug === slug)) {
-          slug = `${baseSlug}-${n++}`;
-        }
-        const newGame = Object.assign({
-          id: `${slugify(consola)}-${Date.now()}`,
-          slug,
-          tituloOriginalExcel: titulo
-        }, payload);
+        while (state.games.some(x => x.slug === slug)) slug = `${baseSlug}-${n++}`;
+        const newGame = Object.assign({ id: `${slugify(consola)}-${Date.now()}`, slug, tituloOriginalExcel: titulo }, payload);
         state.games.unshift(newGame);
         saveGames();
         toast('¡Juego agregado a la colección!');
@@ -1764,7 +2396,6 @@
       <h2 class="section-title" style="margin-bottom:10px;">Descarga automática de Carátulas y Capturas (RAWG.io API)</h2>
       <p style="color:var(--text-muted); margin-bottom:14px;">
         Pendientes actuales: <strong>${missingCovers}</strong> sin carátula · <strong>${missingShots}</strong> sin capturas de pantalla.
-        Cada consulta obtiene la carátula y hasta 6 capturas automáticamente.
       </p>
 
       <div class="form-grid">
@@ -1801,9 +2432,7 @@
       </div>
 
       <div id="batch-progress-wrap" class="progress-wrap hidden" style="margin-top:14px;">
-        <div class="progress-bar-track">
-          <div id="batch-bar" class="progress-seg-done" style="width:0%"></div>
-        </div>
+        <div class="progress-bar-track"><div id="batch-bar" class="progress-seg-done" style="width:0%"></div></div>
         <div id="batch-status" class="mono" style="font-size:11px; color:var(--text-muted); margin-top:6px;"></div>
       </div>
       <div id="batch-log" class="log-box hidden"></div>
@@ -1865,10 +2494,7 @@
           }
           if ((mode === 'shots' || mode === 'both') && (!g.capturas || g.capturas.length === 0)) {
             const shots = extractRawgScreenshots(res);
-            if (shots.length) {
-              g.capturas = shots;
-              changed = true;
-            }
+            if (shots.length) { g.capturas = shots; changed = true; }
           }
           if (changed) {
             ok++;
@@ -1900,9 +2526,9 @@
       <h2 class="section-title" style="margin-bottom:12px;">Sincronización con GitHub, Respaldo y PIN</h2>
       <div class="form-grid">
         <div class="spec-item" style="border-color:var(--ps-cro); background:#f2f7ff;">
-          <div class="spec-key" style="color:var(--ps-cro);">🚀 Sincronizar con GitHub (Recomendado)</div>
+          <div class="spec-key" style="color:var(--ps-cro);">🚀 Sincronizar con GitHub (Juegos + Consolas)</div>
           <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
-            Descarga tu <code>games.js</code> actualizado con todas tus carátulas, capturas, valoraciones, reseñas, sagas, completados e intercambiables. Súbelo reemplazando <code>data/games.js</code> en tu repositorio de GitHub.
+            Descarga tu <code>games.js</code> actualizado con tus <strong>${state.games.length} juegos</strong> y tus <strong>${state.consoles.length} consolas físicas</strong>. Súbelo reemplazando <code>data/games.js</code> en tu repositorio de GitHub.
           </p>
           <button class="btn-ps btn-ps-primary" id="btn-export-js">⬇ Descargar games.js (para GitHub)</button>
         </div>
@@ -1938,7 +2564,7 @@
         <div class="spec-item">
           <div class="spec-key">Cargar versión publicada en GitHub</div>
           <p style="font-size:12px; color:var(--text-muted); margin:6px 0 12px;">
-            Descarta la caché local del navegador y recarga los datos directamente desde el archivo <code>data/games.js</code> publicado en tu repositorio.
+            Descarta la caché local del navegador y recarga los datos directamente desde <code>data/games.js</code>.
           </p>
           <button class="btn-ps btn-ps-danger" id="btn-reset-original">↺ Recargar desde data/games.js</button>
         </div>
@@ -1947,14 +2573,17 @@
 
     $('#btn-export-js').addEventListener('click', () => {
       playSfx('select');
-      const content = `// Actualizado desde PS1 Game Vault (${new Date().toLocaleDateString('es-CL')})\nwindow.INITIAL_GAMES = ${JSON.stringify(state.games, null, 2)};\n`;
+      const content =
+        `// Actualizado desde PS1 Game Vault (${new Date().toLocaleDateString('es-CL')})\n` +
+        `window.INITIAL_GAMES = ${JSON.stringify(state.games, null, 2)};\n` +
+        `window.INITIAL_CONSOLES = ${JSON.stringify(state.consoles, null, 2)};\n`;
       const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'games.js';
       a.click();
       URL.revokeObjectURL(a.href);
-      toast('games.js descargado — súbelo a data/games.js en GitHub');
+      toast('games.js descargado (juegos + consolas) — súbelo a data/games.js');
     });
 
     $('#btn-export-json').addEventListener('click', () => {
@@ -1976,7 +2605,8 @@
         try {
           let raw = String(reader.result || '').trim();
           if (raw.includes('window.INITIAL_GAMES')) {
-            raw = raw.replace(/^[\s\S]*?window\.INITIAL_GAMES\s*=\s*/, '').replace(/;\s*$/, '');
+            const matchG = raw.match(/window\.INITIAL_GAMES\s*=\s*(\[[\s\S]*?\]);/);
+            if (matchG) raw = matchG[1];
           }
           const parsed = JSON.parse(raw);
           if (!Array.isArray(parsed)) throw new Error('Formato inválido');
@@ -1984,7 +2614,7 @@
           saveGames();
           playSfx('select');
           toast(`¡Importados ${parsed.length} juegos correctamente!`);
-          location.hash = '#/';
+          location.hash = '#/catalogo';
         } catch (err) {
           toast('Error: el archivo no tiene un formato JSON/JS válido.');
         }
@@ -2005,6 +2635,10 @@
       if (confirm('¿Seguro que deseas reemplazar los datos locales por los de data/games.js?')) {
         playSfx('back');
         state.games = JSON.parse(JSON.stringify(window.INITIAL_GAMES || [])).map(hydrateGame);
+        if (Array.isArray(window.INITIAL_CONSOLES)) {
+          state.consoles = JSON.parse(JSON.stringify(window.INITIAL_CONSOLES));
+          saveConsoles();
+        }
         saveGames();
         toast('Catálogo recargado desde data/games.js');
         location.hash = '#/';
@@ -2020,7 +2654,7 @@
       if (!resp.ok) return null;
       const json = await resp.json();
       return json.results && json.results.length ? json.results[0] : null;
-    } catch (e) {
+    } catch (_) {
       return null;
     }
   }
@@ -2028,15 +2662,11 @@
   function extractRawgScreenshots(rawgGame) {
     if (!rawgGame || !Array.isArray(rawgGame.short_screenshots)) return [];
     const bg = rawgGame.background_image || '';
-    const urls = rawgGame.short_screenshots
-      .map(s => s && s.image)
-      .filter(u => u && u !== bg);
+    const urls = rawgGame.short_screenshots.map(s => s && s.image).filter(u => u && u !== bg);
     return [...new Set(urls)].slice(0, 6);
   }
 
-  // =========================================================
   // MODO PRIVADO & MODAL PIN
-  // =========================================================
   function updatePrivateUI() {
     const btn = $('#btn-private-toggle');
     const icon = $('#private-icon');
@@ -2046,12 +2676,12 @@
     if (state.privateMode) {
       btn.classList.add('unlocked');
       icon.textContent = '🔓';
-      label.textContent = 'Modo Privado ON';
+      label.textContent = 'Privado ON';
       adminBtn.classList.remove('hidden');
     } else {
       btn.classList.remove('unlocked');
       icon.textContent = '🔒';
-      label.textContent = 'Modo Privado';
+      label.textContent = 'Privado';
       adminBtn.classList.add('hidden');
       if (state.filters.sort === 'price-desc' || state.filters.sort === 'price-asc') {
         state.filters.sort = 'consola';
@@ -2075,19 +2705,22 @@
     $('#pin-modal').classList.remove('hidden');
     setTimeout(() => $('#pin-input').focus(), 40);
   }
+  function closePinModal() { $('#pin-modal').classList.add('hidden'); }
 
-  function closePinModal() {
-    $('#pin-modal').classList.add('hidden');
-  }
-
-  // =========================================================
   // ROUTER SPA
-  // =========================================================
   function route() {
     const hash = location.hash || '#/';
+    updateActiveNav(hash);
+
     if (hash.startsWith('#/juego/')) {
       const slug = decodeURIComponent(hash.replace('#/juego/', ''));
       renderGameDetail(slug);
+      window.scrollTo({ top: 0 });
+    } else if (hash.startsWith('#/catalogo')) {
+      renderCatalogo();
+      window.scrollTo({ top: 0 });
+    } else if (hash.startsWith('#/consolas')) {
+      renderConsolas();
       window.scrollTo({ top: 0 });
     } else if (hash.startsWith('#/sagas/')) {
       const sagaSlug = decodeURIComponent(hash.replace('#/sagas/', ''));
@@ -2109,12 +2742,13 @@
       window.scrollTo({ top: 0 });
     } else {
       renderHome();
+      window.scrollTo({ top: 0 });
     }
   }
 
   // Inicialización
   function init() {
-    loadGames();
+    loadData();
     state.sfxEnabled = localStorage.getItem(SFX_KEY) === '1';
     state.viewMode = localStorage.getItem(VIEW_KEY) === 'shelf' ? 'shelf' : 'grid';
 
@@ -2218,7 +2852,7 @@
           closePinModal();
         } else if (location.hash && location.hash !== '#/') {
           playSfx('back');
-          location.hash = '#/';
+          location.hash = location.hash.startsWith('#/juego/') ? '#/catalogo' : '#/';
         }
       }
     });

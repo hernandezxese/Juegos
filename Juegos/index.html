@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div id="crt-overlay" class="crt-overlay" aria-hidden="true"></div>
@@ -28,13 +28,25 @@
         </div>
       </a>
 
-      <nav class="topbar-actions" aria-label="Acciones principales">
-        <a href="#/sagas" id="btn-sagas-nav" class="btn-ps" title="Explorar agrupación por sagas especiales">
+      <nav class="topbar-actions" aria-label="Navegación principal">
+        <a href="#/" id="nav-home" class="btn-ps" title="Inicio con widgets y resumen">
+          <span>⌂</span> Inicio
+        </a>
+
+        <a href="#/catalogo" id="nav-catalogo" class="btn-ps" title="Explorar catálogo completo de juegos">
+          <span class="g-cro">▦</span> Catálogo
+        </a>
+
+        <a href="#/consolas" id="nav-consolas" class="btn-ps" title="Ver tus consolas físicas y sus variantes">
+          <span>🎮</span> Consolas
+        </a>
+
+        <a href="#/sagas" id="nav-sagas" class="btn-ps" title="Explorar agrupación por sagas especiales">
           <span class="g-tri">★</span> Sagas
         </a>
 
-        <a href="#/intercambiables" id="btn-trade-nav" class="btn-ps" title="Ver vitrina pública de juegos intercambiables">
-          <span class="g-squ">⇄</span> Intercambiables
+        <a href="#/intercambiables" id="nav-trade" class="btn-ps" title="Ver vitrina pública de juegos intercambiables">
+          <span class="g-squ">⇄</span> Intercambios
         </a>
 
         <button id="btn-sfx" class="btn-icon" title="Activar/desactivar sonidos clásicos PS1" aria-pressed="false">
@@ -46,12 +58,12 @@
         </button>
 
         <button id="btn-admin-nav" class="btn-ps btn-ps-accent hidden" title="Abrir Panel de Administración">
-          <span class="g-squ">□</span> Panel Admin
+          <span class="g-squ">□</span> Admin
         </button>
 
         <button id="btn-private-toggle" class="btn-ps" title="Modo Privado (Precios CLP y Administración)">
           <span id="private-icon">🔒</span>
-          <span id="private-label">Modo Privado</span>
+          <span id="private-label">Privado</span>
         </button>
       </nav>
     </div>
@@ -70,7 +82,7 @@
         <span><strong class="g-squ">□</strong> Modo Privado / Admin</span>
       </div>
       <div class="ps-meta mono" id="footer-status">
-        SLOT 1 // 320 TÍTULOS
+        SLOT 1 // CARGANDO...
       </div>
     </div>
   </footer>
@@ -111,8 +123,8 @@
   <!-- Toast de notificaciones -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Base de datos inicial embebida (funciona en GitHub Pages y en local) -->
-  <script src="data/games.js"></script>
-  <script src="app.js"></script>
+  <!-- Base de datos inicial embebida -->
+  <script src="data/games.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
