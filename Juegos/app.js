@@ -89,7 +89,8 @@
       accesorios: 'Controles originales, cables AV y transformador',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-snes',
@@ -105,7 +106,8 @@
       accesorios: 'Controles SNES, fuente y cable AV',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-ps1',
@@ -121,7 +123,8 @@
       accesorios: 'Control DualShock / Digital, Memory Card, cables',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-ps2',
@@ -137,7 +140,8 @@
       accesorios: 'DualShock 2, Memory Card, cable AV/Componente',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-psp',
@@ -153,7 +157,8 @@
       accesorios: 'Cargador, funda protectora',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-ps3',
@@ -169,7 +174,8 @@
       accesorios: 'DualShock 3, cable HDMI',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-ps4',
@@ -185,7 +191,8 @@
       accesorios: 'DualShock 4, cables originales',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-switch',
@@ -201,7 +208,8 @@
       accesorios: 'Dock, Joy-Con, Grip, cargador original',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-ps5',
@@ -217,7 +225,8 @@
       accesorios: 'DualSense, base, cable HDMI 2.1',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
     },
     {
       id: 'hw-switch2',
@@ -233,7 +242,68 @@
       accesorios: 'Dock 4K, Joy-Con 2, cargador',
       notas: '',
       foto: '',
-      valorCompraCLP: null
+      valorCompraCLP: null,
+      valorActualCLP: null
+    }
+  ];
+
+  // Juegos nuevos agregados en v5 (se fusionan automáticamente sin borrar tus datos)
+  const EXTRA_SEED_GAMES = [
+    {
+      id: 'psp-001',
+      slug: 'metal-gear-acid-psp',
+      titulo: 'Metal Gear Acid',
+      tituloOriginalExcel: 'Metal Gear Solid Acid',
+      consola: 'PSP',
+      saga: 'Metal Gear',
+      formatoEspecial: null,
+      region: 'USA',
+      idioma: 'Inglés',
+      jugadores: '1-2 Jugadores',
+      anio: 2004,
+      decada: '2000s',
+      genero: 'Estrategia por Turnos / Cartas',
+      desarrollador: 'Kojima Productions / Konami',
+      caratula: '',
+      capturas: [],
+      estadoFisico: 'Completo / Estándar',
+      detalle: '',
+      edicion: '',
+      esEdicionEspecial: false,
+      estadoJuego: 'Pendiente',
+      valoracion: 0,
+      resena: '',
+      intercambiable: false,
+      valorCompraCLP: null,
+      valorActualCLP: null
+    },
+    {
+      id: 'psp-002',
+      slug: 'wwe-smackdown-vs-raw-2006-psp',
+      titulo: 'WWE SmackDown! vs. Raw 2006',
+      tituloOriginalExcel: 'WWE Smackdown vs Raw 2006',
+      consola: 'PSP',
+      saga: 'Lucha Libre',
+      formatoEspecial: null,
+      region: 'USA',
+      idioma: 'Inglés',
+      jugadores: '1-4 Jugadores',
+      anio: 2005,
+      decada: '2000s',
+      genero: 'Deportes / Lucha Libre',
+      desarrollador: "Yuke's",
+      caratula: '',
+      capturas: [],
+      estadoFisico: 'Completo / Estándar',
+      detalle: '',
+      edicion: '',
+      esEdicionEspecial: false,
+      estadoJuego: 'Pendiente',
+      valoracion: 0,
+      resena: '',
+      intercambiable: false,
+      valorCompraCLP: null,
+      valorActualCLP: null
     }
   ];
 
@@ -483,6 +553,12 @@
       loadedGames = JSON.parse(JSON.stringify(window.INITIAL_GAMES || []));
     }
     state.games = loadedGames.map(hydrateGame);
+    // Auto-fusión no destructiva de juegos nuevos (PSP)
+    EXTRA_SEED_GAMES.forEach(seed => {
+      if (!state.games.some(g => g.slug === seed.slug)) {
+        state.games.push(hydrateGame(JSON.parse(JSON.stringify(seed))));
+      }
+    });
 
     let loadedConsoles = null;
     try {
@@ -495,7 +571,11 @@
     if (!loadedConsoles) {
       loadedConsoles = JSON.parse(JSON.stringify(window.INITIAL_CONSOLES || DEFAULT_CONSOLES));
     }
-    state.consoles = loadedConsoles;
+    state.consoles = loadedConsoles.map(c => {
+      if (c.valorCompraCLP === undefined) c.valorCompraCLP = null;
+      if (c.valorActualCLP === undefined) c.valorActualCLP = null;
+      return c;
+    });
 
     saveGames();
     saveConsoles();
@@ -653,9 +733,9 @@
     `;
   }
 
-  function renderGameCard(g, showPrivatePrice = true) {
+  function renderGameCard(g, showPrivatePrice = true, idx = 0) {
     return `
-      <article class="game-card" data-slug="${esc(g.slug)}" tabindex="0" role="button" aria-label="Ver ${esc(g.titulo)}">
+      <article class="game-card" style="--i:${Math.min(idx, 20)}" data-slug="${esc(g.slug)}" tabindex="0" role="button" aria-label="Ver ${esc(g.titulo)}">
         ${renderCoverStage(g)}
         <div class="card-body">
           <h3 class="card-title" title="${esc(g.titulo)}">${esc(g.titulo)}</h3>
@@ -712,6 +792,7 @@
       const withCurr = state.games.filter(g => typeof g.valorActualCLP === 'number' && !Number.isNaN(g.valorActualCLP));
       const totalCurr = withCurr.reduce((s, g) => s + g.valorActualCLP, 0);
       const consolesBuy = state.consoles.reduce((s, c) => s + (typeof c.valorCompraCLP === 'number' ? c.valorCompraCLP : 0), 0);
+      const consolesCurr = state.consoles.reduce((s, c) => s + (typeof c.valorActualCLP === 'number' ? c.valorActualCLP : 0), 0);
 
       financeHTML = `
         <div class="dash-grid" style="margin-top:12px;">
@@ -721,14 +802,14 @@
             <span class="stat-sub">${withBuy.length} de ${total} con precio</span>
           </div>
           <div class="stat-card private-card">
-            <span class="stat-label">Valor Actual Aprox. (CLP)</span>
+            <span class="stat-label">Valor Actual Juegos (CLP)</span>
             <span class="stat-value">${withCurr.length ? formatCLP(totalCurr) : 'Sin tasar'}</span>
             <span class="stat-sub">${withCurr.length} juegos tasados</span>
           </div>
           <div class="stat-card private-card">
-            <span class="stat-label">Inversión Consolas (CLP)</span>
-            <span class="stat-value">${consolesBuy ? formatCLP(consolesBuy) : 'Sin registrar'}</span>
-            <span class="stat-sub">${state.consoles.length} consolas registradas</span>
+            <span class="stat-label">Consolas: Compra / Actual</span>
+            <span class="stat-value">${consolesBuy ? formatCLP(consolesBuy) : '—'}</span>
+            <span class="stat-sub">Actual aprox.: <strong>${consolesCurr ? formatCLP(consolesCurr) : 'Sin tasar'}</strong></span>
           </div>
         </div>
       `;
@@ -1026,7 +1107,7 @@
     const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
     const cardsHTML = pageItems.length
-      ? pageItems.map(g => renderGameCard(g, true)).join('')
+      ? pageItems.map((g, i) => renderGameCard(g, true, i)).join('')
       : `<div class="empty-state" style="grid-column: 1 / -1;">
            <h3>Sin resultados en la Memory Card</h3>
            <p>Prueba ajustando o limpiando los filtros activos.</p>
@@ -1378,7 +1459,11 @@
               ${gameCount > 0
                 ? `<button type="button" class="btn-ps" data-hw-games="${esc(c.plataforma)}">Ver ${gameCount} juegos →</button>`
                 : `<span class="mono" style="font-size:11px; color:var(--text-dim);">Sin juegos físicos listados</span>`}
-              ${state.privateMode && c.valorCompraCLP ? `<span class="mono" style="font-size:12px; font-weight:700; color:var(--ps-tri);">${formatCLP(c.valorCompraCLP)}</span>` : ''}
+              ${state.privateMode ? `
+                <div class="mono" style="font-size:11px; display:flex; gap:10px; flex-wrap:wrap;">
+                  <span style="color:var(--ps-tri); font-weight:700;">Compra: ${c.valorCompraCLP !== null && c.valorCompraCLP !== undefined ? formatCLP(c.valorCompraCLP) : '—'}</span>
+                  <span style="color:var(--ps-cro); font-weight:700;">Actual: ${c.valorActualCLP !== null && c.valorActualCLP !== undefined ? formatCLP(c.valorActualCLP) : '—'}</span>
+                </div>` : ''}
             </div>
             ${state.privateMode ? `
               <div style="display:flex; gap:6px;">
@@ -1432,6 +1517,10 @@
             <div class="filter-group">
               <label class="field-label" for="hw-precio">Valor Compra (CLP)</label>
               <input id="hw-precio" type="number" step="500" class="ps-input" value="${esc(editingHw?.valorCompraCLP ?? '')}" placeholder="Ej: 85000" />
+            </div>
+            <div class="filter-group">
+              <label class="field-label" for="hw-actual">Valor Actual Aprox. (CLP)</label>
+              <input id="hw-actual" type="number" step="500" class="ps-input" value="${esc(editingHw?.valorActualCLP ?? '')}" placeholder="Ej: 120000" />
             </div>
             <div class="filter-group">
               <label class="field-label" for="hw-foto">Foto (URL o img/consola.jpg)</label>
@@ -1510,6 +1599,7 @@
         almacenamientoMods: $('#hw-mods').value.trim(),
         cajaEstado: $('#hw-estado').value.trim(),
         valorCompraCLP: $('#hw-precio').value !== '' ? parseInt($('#hw-precio').value, 10) : null,
+        valorActualCLP: $('#hw-actual').value !== '' ? parseInt($('#hw-actual').value, 10) : null,
         foto: $('#hw-foto').value.trim(),
         diferenciador: $('#hw-dif').value.trim(),
         accesorios: $('#hw-acc').value.trim(),
@@ -1599,7 +1689,7 @@
         </section>
 
         <section class="games-grid ${state.viewMode === 'shelf' ? 'shelf-mode' : ''}" id="saga-games-grid">
-          ${sagaGames.map(g => renderGameCard(g, true)).join('')}
+          ${sagaGames.map((g, i) => renderGameCard(g, true, i)).join('')}
         </section>
       `;
 
@@ -1687,7 +1777,7 @@
       });
 
     const cardsHTML = tradables.length
-      ? tradables.map(g => renderGameCard(g, false)).join('')
+      ? tradables.map((g, i) => renderGameCard(g, false, i)).join('')
       : `<div class="empty-state" style="grid-column: 1 / -1;">
            <h3>Aún no hay juegos marcados como intercambiables</h3>
            <p>Entra a la ficha de cualquier juego y activa "Marcar como Intercambiable" para mostrarlo aquí.</p>

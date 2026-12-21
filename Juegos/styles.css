@@ -1752,3 +1752,442 @@ body.crt-on .crt-overlay { opacity: 1; }
   font-family: var(--font-mono);
   color: var(--text-main);
 }
+
+
+/* =========================================================
+   V5: DINAMISMO, ANIMACIONES Y TRANSICIONES
+   ========================================================= */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheenSweep {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+.app-container > * {
+  animation: viewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.game-card,
+.console-hw-card,
+.saga-card {
+  animation: fadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+  will-change: transform, box-shadow;
+}
+
+.game-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.24s ease;
+}
+.game-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--ps-cro);
+  box-shadow: 0 16px 32px rgba(27, 31, 39, 0.16), 0 0 0 1px rgba(30, 111, 217, 0.35);
+}
+.game-card:hover .cover-box {
+  transform: perspective(650px) rotateY(-4deg) rotateX(2deg) scale(1.03);
+  box-shadow: 6px 12px 22px rgba(27, 31, 39, 0.28);
+}
+
+/* Brillo plástico / acrílico al pasar el mouse */
+.cover-box {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+.cover-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.32) 48%, rgba(255, 255, 255, 0.08) 54%, transparent 72%);
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+  z-index: 4;
+}
+.game-card:hover .cover-box::after {
+  animation: sheenSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================
+   V5: SIMULACIÓN DE FORMATO FÍSICO (CARTUCHOS Y CAJAS)
+   ========================================================= */
+
+/* --- SNES: Cartucho gris clásico NTSC con hendiduras superiores y etiqueta empotrada --- */
+.cover-stage .cover-box.c-SNES,
+.detail-cover-wrap .cover-box.c-SNES {
+  aspect-ratio: 1.46 / 1;
+  background: linear-gradient(180deg, #c2c5ce 0%, #aeb2bd 18%, #9ea3af 100%);
+  border: 2px solid #7f8491;
+  border-top: 3px solid #d5d8e0;
+  border-radius: 7px 7px 3px 3px;
+  padding: 15px 10px 8px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.18),
+    0 6px 14px rgba(27, 31, 39, 0.26);
+}
+.cover-box.c-SNES::before {
+  content: 'SUPER NINTENDO';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  height: 10px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(27, 31, 39, 0.14) 0px,
+    rgba(27, 31, 39, 0.14) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(27, 31, 39, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+.cover-box.c-SNES img,
+.cover-box.c-SNES .cover-placeholder {
+  border-radius: 3px;
+  border: 1px solid rgba(27, 31, 39, 0.35);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* --- NES: Cartucho gris clásico con franja acanalada negra a la izquierda --- */
+.cover-stage .cover-box.c-NES,
+.detail-cover-wrap .cover-box.c-NES {
+  aspect-ratio: 0.78 / 1;
+  background: linear-gradient(180deg, #b8bcc5 0%, #9fa4b0 100%);
+  border: 2px solid #767b87;
+  border-radius: 4px 4px 2px 2px;
+  padding: 10px 7px 12px 22px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 6px 14px rgba(27, 31, 39, 0.25);
+}
+.cover-box.c-NES::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 12px;
+  background: repeating-linear-gradient(
+    0deg,
+    #252932 0px,
+    #252932 3px,
+    #3d4352 3px,
+    #3d4352 5px
+  );
+  border-left: 1px solid #14171d;
+  border-right: 1px solid #14171d;
+  z-index: 3;
+  pointer-events: none;
+}
+.cover-box.c-NES img,
+.cover-box.c-NES .cover-placeholder {
+  border-radius: 2px;
+  border: 1px solid rgba(27, 31, 39, 0.35);
+}
+
+/* --- GBA: Cartucho gris oscuro compacto con agarre superior --- */
+.cover-stage .cover-box.c-GBA,
+.detail-cover-wrap .cover-box.c-GBA {
+  aspect-ratio: 1.18 / 1;
+  background: linear-gradient(180deg, #646a78 0%, #4b505c 100%);
+  border: 2px solid #383c46;
+  border-radius: 8px 8px 3px 3px;
+  padding: 16px 8px 7px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 6px 14px rgba(27, 31, 39, 0.25);
+}
+.cover-box.c-GBA::before {
+  content: 'GAME BOY ADVANCE';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+}
+.cover-box.c-GBA img,
+.cover-box.c-GBA .cover-placeholder {
+  border-radius: 3px;
+}
+
+/* --- PS1: Jewel Case cuadrada con lomo negro izquierdo característico --- */
+.cover-stage .cover-box.c-PS1,
+.detail-cover-wrap .cover-box.c-PS1 {
+  aspect-ratio: 1.04 / 1;
+  background: #14161c;
+  border: 2px solid #c9cdd6;
+  border-radius: 3px;
+  padding: 2px 2px 2px 15px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 6px 14px rgba(27, 31, 39, 0.26);
+}
+.cover-box.c-PS1::before {
+  content: 'PLAYSTATION';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  background: linear-gradient(180deg, #1b1e26 0%, #0d0f14 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #e4e7ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- PS2: Caja DVD con franja superior negra y línea azul PS2 --- */
+.cover-stage .cover-box.c-PS2,
+.detail-cover-wrap .cover-box.c-PS2 {
+  aspect-ratio: 135 / 190;
+  background: #16181f;
+  border: 2px solid #2b2f3a;
+  border-radius: 4px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-PS2::before {
+  content: 'PlayStation 2';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: #111319;
+  border-bottom: 2px solid #2667e0;
+  font-family: var(--font-display);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- PS3: Caja Blu-ray translúcida con franja negra superior --- */
+.cover-stage .cover-box.c-PS3,
+.detail-cover-wrap .cover-box.c-PS3 {
+  aspect-ratio: 135 / 170;
+  background: #d8dce6;
+  border: 2px solid #a9b0c0;
+  border-radius: 5px 5px 3px 3px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-PS3::before {
+  content: 'PS3';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: linear-gradient(90deg, #11141a 0%, #242936 100%);
+  border-bottom: 1.5px solid #d9383a;
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- PS4: Caja Blu-ray azul translúcido característico --- */
+.cover-stage .cover-box.c-PS4,
+.detail-cover-wrap .cover-box.c-PS4 {
+  aspect-ratio: 135 / 170;
+  background: #00439c;
+  border: 2px solid #00357d;
+  border-radius: 5px 5px 3px 3px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-PS4::before {
+  content: 'PS4';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: linear-gradient(180deg, #0054c2 0%, #003d8f 100%);
+  border-bottom: 1.5px solid #5aa2ff;
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- PS5: Caja Blu-ray con franja blanca nítida y línea azul --- */
+.cover-stage .cover-box.c-PS5,
+.detail-cover-wrap .cover-box.c-PS5 {
+  aspect-ratio: 135 / 170;
+  background: #003b8e;
+  border: 2px solid #00357d;
+  border-radius: 5px 5px 3px 3px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-PS5::before {
+  content: 'PS5';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: #ffffff;
+  border-bottom: 2px solid #1e6fd9;
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #111520;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- PSP: Caja UMD alta translúcida con franja blanca superior --- */
+.cover-stage .cover-box.c-PSP,
+.detail-cover-wrap .cover-box.c-PSP {
+  aspect-ratio: 104 / 176;
+  background: #e5e8ef;
+  border: 2px solid #b4bac8;
+  border-radius: 6px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-PSP::before {
+  content: 'PSP';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: linear-gradient(180deg, #ffffff 0%, #e1e5ee 100%);
+  border-bottom: 1.5px solid #374151;
+  font-family: var(--font-display);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #1f2937;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- Switch: Caja alta con esquina superior roja icónica --- */
+.cover-stage .cover-box.c-Switch,
+.detail-cover-wrap .cover-box.c-Switch {
+  aspect-ratio: 105 / 170;
+  background: #eef0f5;
+  border: 2px solid #c3c7d1;
+  border-radius: 5px;
+  padding: 2px;
+}
+.cover-box.c-Switch::before {
+  content: 'SW';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  background: #e60012;
+  font-family: var(--font-display);
+  font-size: 7px;
+  font-weight: 800;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- Switch 2: Caja alta con franja superior rojo oscuro --- */
+.cover-stage .cover-box.c-Switch-2,
+.detail-cover-wrap .cover-box.c-Switch-2 {
+  aspect-ratio: 105 / 170;
+  background: #1c1f26;
+  border: 2px solid #a6001c;
+  border-radius: 5px;
+  padding: 14px 2px 2px 2px;
+}
+.cover-box.c-Switch-2::before {
+  content: 'SWITCH 2';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: #b8001f;
+  font-family: var(--font-display);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* En vista Estantería compacta, ajustamos ligeramente el padding de cartuchos */
+.games-grid.shelf-mode .cover-box.c-SNES { padding: 11px 6px 5px; }
+.games-grid.shelf-mode .cover-box.c-NES { padding: 7px 5px 8px 16px; }
+.games-grid.shelf-mode .cover-box.c-PS1 { padding: 2px 2px 2px 11px; }
+.games-grid.shelf-mode .cover-box.c-PS1::before { width: 10px; font-size: 5px; }
+.games-grid.shelf-mode .cover-box.c-Switch::before { width: 17px; height: 17px; font-size: 5.5px; }
